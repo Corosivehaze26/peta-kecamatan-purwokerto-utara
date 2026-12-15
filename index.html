@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="description" content="WebGIS & Profil Wilayah Kecamatan Purwokerto Utara, Kabupaten Banyumas — Peta Administrasi, 5 Kelurahan, Fasilitas Umum, RTH, Jaringan Jalan, dan Bangunan." />
+  <title>WebGIS Kecamatan Purwokerto Utara — Kabupaten Banyumas</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            emeraldGov: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            },
+            navyGov: {
+              800: '#1e293b',
+              900: '#0f172a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./custom_code/custom.css" />
+</head>
+<body class="sidebar-open select-none">
+
+  <!-- Full-Screen Map Canvas -->
+  <div id="map" role="region" aria-label="Peta Interaktif Kecamatan Purwokerto Utara"></div>
+
+  <!-- Floating Top Header / Navbar -->
+  <header class="fixed top-3 left-3 right-3 z-[500] pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 pointer-events-auto">
+      <!-- Brand + Sidebar Toggle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          id="btn-toggle-sidebar"
+          type="button"
+          title="Buka/Tutup Panel Sidebar"
+          aria-label="Buka atau tutup sidebar"
+          class="w-10 h-10 rounded-xl bg-slate-900/5 hover:bg-emerald-600 hover:text-white text-slate-700 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+        >
+          <i data-lucide="panel-left" class="w-5 h-5"></i>
+        </button>
+
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-slate-900 text-white flex items-center justify-center shadow-md shrink-0">
+          <i data-lucide="map-pinned" class="w-5 h-5"></i>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
+            Sistem Informasi Geografis (WebGIS) Kecamatan Purwokerto Utara
+          </h1>
+          <p class="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
+            Peta Administrasi &amp; Profil 5 Kelurahan &bull; Kabupaten Banyumas, Jawa Tengah
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Header Actions -->
+      <div id="header-actions" class="flex items-center gap-2 shrink-0">
+        <button
+          id="btn-open-profile"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+        >
+          <i data-lucide="info" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden sm:inline">Profil Kecamatan</span>
+        </button>
+
+        <button
+          id="btn-fullscreen"
+          type="button"
+          title="Mode Presentasi Layar Penuh"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-md cursor-pointer"
+        >
+          <i data-lucide="maximize" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" id="fullscreen-label">Presentasi</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Quick Map Controls: Zoom + Live Search -->
+  <div id="map-quick-controls" class="fixed top-[76px] z-[470] flex flex-wrap sm:flex-nowrap items-start gap-2.5 pointer-events-none">
+    <!-- Custom Zoom Stack -->
+    <div class="glass-panel rounded-xl p-1 flex flex-col gap-0.5 pointer-events-auto shrink-0">
+      <button
+        id="btn-zoom-in"
+        type="button"
+        title="Perbesar Peta"
+        aria-label="Perbesar peta"
+        class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+      <div class="h-px bg-slate-200/80 mx-1"></div>
+      <button
+        id="btn-zoom-out"
+        type="button"
+        title="Perkecil Peta"
+        aria-label="Perkecil peta"
+        class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <i data-lucide="minus" class="w-4 h-4"></i>
+      </button>
+      <div class="h-px bg-slate-200/80 mx-1"></div>
+      <button
+        id="btn-home-extent"
+        type="button"
+        title="Kembali ke Tampilan Kecamatan"
+        aria-label="Kembali ke tampilan kecamatan"
+        class="w-8 h-8 rounded-lg hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Search Box -->
+    <div class="relative w-full sm:w-80 pointer-events-auto">
+      <div class="glass-panel rounded-xl flex items-center px-3 py-2 gap-2 focus-within:ring-2 focus-within:ring-emerald-500/60">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        <input
+          id="search-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Cari kelurahan (NAME_4) atau fasilitas umum..."
+          class="w-full bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none select-text"
+        />
+        <button
+          id="btn-clear-search"
+          type="button"
+          aria-label="Bersihkan pencarian"
+          class="hidden text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+        >
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Search Dropdown -->
+      <div
+        id="search-results"
+        class="hidden mt-1.5 glass-panel rounded-xl overflow-hidden max-h-72 overflow-y-auto custom-scroll divide-y divide-slate-100"
+      ></div>
+    </div>
+  </div>
+
+  <!-- Left Collapsible Sidebar -->
+  <aside
+    id="sidebar-panel"
+    aria-label="Dashboard Navigasi dan Kontrol Layer"
+    class="fixed top-[76px] bottom-3 left-3 w-[calc(100vw-24px)] sm:w-[344px] z-[480] glass-panel rounded-2xl flex flex-col overflow-hidden"
+  >
+    <!-- Sidebar Subheader -->
+    <div class="px-4 py-3 border-b border-slate-200/70 bg-gradient-to-r from-emerald-600/10 to-slate-900/5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+          Dashboard Wilayah
+        </span>
+      </div>
+      <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold tracking-wide" id="badge-kdcpum">
+        33.02.27
+      </span>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-4">
+
+      <!-- Section 1: Statistik Kecamatan -->
+      <section aria-labelledby="heading-stats">
+        <div class="flex items-center justify-between mb-2">
+          <h2 id="heading-stats" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-600"></i>
+            Statistik Kecamatan
+          </h2>
+          <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/70">
+            5 Kelurahan Fokus
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white/80 rounded-xl p-2.5 border border-slate-200/70 shadow-sm">
+            <div class="text-[10px] font-semibold text-slate-500">Luas Kecamatan</div>
+            <div class="text-sm font-extrabold text-slate-900 mt-0.5" id="stat-luas-kec">9,48 km²</div>
+            <div class="text-[10px] text-slate-400">Batas BIG (LUASWH)</div>
+          </div>
+
+          <div class="bg-white/80 rounded-xl p-2.5 border border-slate-200/70 shadow-sm">
+            <div class="text-[10px] font-semibold text-slate-500">Cakupan 5 Kel.</div>
+            <div class="text-sm font-extrabold text-emerald-700 mt-0.5" id="stat-luas-5kel">640,88 Ha</div>
+            <div class="text-[10px] text-slate-400" id="stat-luas-5kel-km">6,41 km² terpetakan</div>
+          </div>
+
+          <div class="bg-white/80 rounded-xl p-2.5 border border-slate-200/70 shadow-sm">
+            <div class="text-[10px] font-semibold text-slate-500">Kelurahan Fokus</div>
+            <div class="text-sm font-extrabold text-slate-900 mt-0.5" id="stat-jml-kel">5 Wilayah</div>
+            <div class="text-[10px] text-slate-400">Administrasi Aktif</div>
+          </div>
+
+          <div class="bg-white/80 rounded-xl p-2.5 border border-slate-200/70 shadow-sm">
+            <div class="text-[10px] font-semibold text-slate-500">Fasilitas &amp; POI</div>
+            <div class="text-sm font-extrabold text-slate-900 mt-0.5" id="stat-jml-poi">92 Titik</div>
+            <div class="text-[10px] text-slate-400">85 Fasum + 7 Rumah</div>
+          </div>
+        </div>
+
+        <!-- Population Card (editable from CONFIG.pendudukKecamatan in custom.js) -->
+        <div class="mt-2 bg-gradient-to-r from-slate-900 to-emerald-900 text-white rounded-xl px-3 py-2.5 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+              <i data-lucide="users" class="w-4 h-4 text-emerald-300"></i>
+            </div>
+            <div>
+              <div class="text-[10px] font-medium text-emerald-200/90">Estimasi Penduduk Kecamatan</div>
+              <div class="text-sm font-extrabold tracking-tight" id="stat-penduduk">50.955 Jiwa</div>
+            </div>
+          </div>
+          <span class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-emerald-100" id="stat-penduduk-sumber">
+            BPS Pwt Utara
+          </span>
+        </div>
+      </section>
+
+      <!-- Section 2: Navigasi Kelurahan -->
+      <section aria-labelledby="heading-nav-kel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 id="heading-nav-kel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-600"></i>
+            Navigasi Kelurahan
+          </h2>
+          <button
+            id="btn-reset-map"
+            type="button"
+            class="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+          >
+            Reset Peta
+          </button>
+        </div>
+
+        <div id="kelurahan-nav-list" class="space-y-1.5">
+          <!-- Populated dynamically by custom.js -->
+        </div>
+      </section>
+
+      <!-- Section 3: Kontrol Layer -->
+      <section aria-labelledby="heading-layers">
+        <div class="flex items-center justify-between mb-2">
+          <h2 id="heading-layers" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-600"></i>
+            Kontrol Layer Peta
+          </h2>
+          <span class="text-[10px] text-slate-400 font-medium">Default: Batas Saja</span>
+        </div>
+
+        <div class="space-y-2">
+          <!-- Default ON: Batas Kecamatan -->
+          <label class="flex items-center justify-between gap-2 bg-white/85 rounded-xl px-3 py-2 border border-slate-200/80 cursor-pointer hover:border-emerald-300 transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-sm border-2 border-dashed border-slate-900 shrink-0"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate">Batas Kecamatan Purwokerto Utara</div>
+                <div class="text-[10px] text-slate-400">1 Poligon Administrasi</div>
+              </div>
+            </div>
+            <span class="layer-toggle-switch">
+              <input type="checkbox" id="toggle-kecamatan" checked />
+              <span class="layer-toggle-slider"></span>
+            </span>
+          </label>
+
+          <!-- Default ON: Batas 5 Kelurahan -->
+          <label class="flex items-center justify-between gap-2 bg-white/85 rounded-xl px-3 py-2 border border-slate-200/80 cursor-pointer hover:border-emerald-300 transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-500/25 border-2 border-emerald-600 shrink-0"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate">Batas 5 Kelurahan (Purwokerto Utara)</div>
+                <div class="text-[10px] text-slate-400">5 Poligon &amp; Label Wilayah</div>
+              </div>
+            </div>
+            <span class="layer-toggle-switch">
+              <input type="checkbox" id="toggle-kelurahan" checked />
+              <span class="layer-toggle-slider"></span>
+            </span>
+          </label>
+
+          <!-- Optional OFF: Fasilitas Umum -->
+          <div class="bg-white/85 rounded-xl border border-slate-200/80 overflow-hidden">
+            <label class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer hover:bg-slate-50/70 transition-colors">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-white shadow shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">Fasilitas Umum (5 Kelurahan)</div>
+                  <div class="text-[10px] text-slate-400" id="subtitle-poi-count">92 Titik (Sekolah, Kesehatan, Ibadah...)</div>
+                </div>
+              </div>
+              <span class="layer-toggle-switch">
+                <input type="checkbox" id="toggle-poi" />
+                <span class="layer-toggle-slider"></span>
+              </span>
+            </label>
+
+            <!-- Expandable Category Filter Chips -->
+            <div id="poi-filter-box" class="hidden px-3 pb-2.5 pt-1 border-t border-slate-100 bg-slate-50/60">
+              <div class="text-[10px] font-semibold text-slate-500 mb-1.5">Filter Kategori Fasilitas:</div>
+              <div id="poi-category-chips" class="flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+
+          <!-- Optional OFF: RTH -->
+          <label class="flex items-center justify-between gap-2 bg-white/85 rounded-xl px-3 py-2 border border-slate-200/80 cursor-pointer hover:border-emerald-300 transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3.5 h-3.5 rounded bg-lime-500/40 border border-lime-700 shrink-0"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate">Ruang Terbuka Hijau (5 Kelurahan)</div>
+                <div class="text-[10px] text-slate-400" id="subtitle-rth-count">163 Poligon (88,01 Ha)</div>
+              </div>
+            </div>
+            <span class="layer-toggle-switch">
+              <input type="checkbox" id="toggle-rth" />
+              <span class="layer-toggle-slider"></span>
+            </span>
+          </label>
+
+          <!-- Optional OFF: Group Jaringan Jalan per Kelurahan -->
+          <div class="bg-white/85 rounded-xl border border-slate-200/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 px-3 py-2">
+              <button
+                id="btn-expand-roads"
+                type="button"
+                class="flex items-center gap-2 min-w-0 text-left cursor-pointer group"
+              >
+                <i data-lucide="chevron-right" id="icon-expand-roads" class="w-3.5 h-3.5 text-slate-400 transition-transform shrink-0"></i>
+                <span class="w-3.5 h-0.5 bg-amber-600 rounded shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-700 truncate">Jaringan Jalan per Kelurahan</div>
+                  <div class="text-[10px] text-slate-400" id="subtitle-roads-count">933 Ruas (102,51 km)</div>
+                </div>
+              </button>
+              <span class="layer-toggle-switch">
+                <input type="checkbox" id="toggle-roads-all" />
+                <span class="layer-toggle-slider"></span>
+              </span>
+            </div>
+
+            <div id="roads-sublist" class="hidden px-3 pb-2.5 pt-1.5 border-t border-slate-100 bg-slate-50/70 space-y-1.5">
+              <!-- Populated dynamically by custom.js -->
+            </div>
+          </div>
+
+          <!-- Optional OFF: Bangunan (Lazy Loaded) -->
+          <div class="bg-white/85 rounded-xl border border-slate-200/80 overflow-hidden">
+            <label class="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer hover:bg-slate-50/70 transition-colors">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-3.5 h-3.5 rounded bg-orange-400/50 border border-orange-700 shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">Bangunan (5 Kelurahan)</div>
+                  <div class="text-[10px] text-slate-400">11.186 Poligon &bull; Lazy Load</div>
+                </div>
+              </div>
+              <span class="layer-toggle-switch">
+                <input type="checkbox" id="toggle-buildings" />
+                <span class="layer-toggle-slider"></span>
+              </span>
+            </label>
+            <div id="building-loading-indicator" class="hidden px-3 pb-2 text-[10px] font-semibold text-emerald-700 flex items-center gap-1.5">
+              <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+              <span>Memuat 11.186 poligon bangunan (Canvas)...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Basemap Switcher -->
+      <section aria-labelledby="heading-basemap">
+        <h2 id="heading-basemap" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2">
+          <i data-lucide="map" class="w-3.5 h-3.5 text-emerald-600"></i>
+          Peta Dasar (Basemap)
+        </h2>
+
+        <div class="grid grid-cols-4 gap-1.5" id="basemap-switcher">
+          <button type="button" data-basemap="osm" class="basemap-btn active flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-sm">
+            <i data-lucide="globe" class="w-3.5 h-3.5 mb-1"></i>
+            OSM
+          </button>
+          <button type="button" data-basemap="satellite" class="basemap-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400">
+            <i data-lucide="satellite" class="w-3.5 h-3.5 mb-1"></i>
+            Satelit
+          </button>
+          <button type="button" data-basemap="clean" class="basemap-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400">
+            <i data-lucide="sun" class="w-3.5 h-3.5 mb-1"></i>
+            Clean
+          </button>
+          <button type="button" data-basemap="dark" class="basemap-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400">
+            <i data-lucide="moon" class="w-3.5 h-3.5 mb-1"></i>
+            Gelap
+          </button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Right Sliding Kelurahan Detail Panel -->
+  <aside
+    id="detail-panel"
+    aria-label="Detail Informasi Kelurahan"
+    class="is-hidden fixed top-[76px] right-3 w-[calc(100vw-24px)] sm:w-[340px] max-h-[calc(100vh-140px)] z-[485] glass-panel rounded-2xl flex flex-col overflow-hidden"
+  >
+    <div id="detail-header" class="px-4 py-3.5 bg-gradient-to-r from-slate-900 to-emerald-800 text-white flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Profil Kelurahan</div>
+        <h3 id="detail-title" class="text-base font-extrabold leading-snug mt-0.5">-</h3>
+        <p id="detail-subtitle" class="text-[11px] text-slate-200/90 mt-0.5">-</p>
+      </div>
+      <button
+        id="btn-close-detail"
+        type="button"
+        aria-label="Tutup panel detail"
+        class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      >
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto custom-scroll space-y-3.5 text-xs">
+      <!-- Area Metrics -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-emerald-50/80 border border-emerald-200/70 rounded-xl p-2.5">
+          <div class="text-[10px] font-semibold text-emerald-700">Luas (Hektare)</div>
+          <div id="detail-luas-ha" class="text-sm font-extrabold text-slate-900 mt-0.5">-</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+          <div class="text-[10px] font-semibold text-slate-500">Luas (km²)</div>
+          <div id="detail-luas-km2" class="text-sm font-extrabold text-slate-900 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <!-- Spatial Summary Counts for Selected Kelurahan -->
+      <div class="bg-white/90 border border-slate-200/80 rounded-xl p-3 space-y-2">
+        <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Ringkasan Data Spasial Kelurahan</div>
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i> Fasilitas Umum &amp; POI
+          </span>
+          <span id="detail-poi-count" class="font-bold text-slate-900">-</span>
+        </div>
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="trees" class="w-3.5 h-3.5 text-lime-600"></i> Ruang Terbuka Hijau
+          </span>
+          <span id="detail-rth-count" class="font-bold text-slate-900">-</span>
+        </div>
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="route" class="w-3.5 h-3.5 text-amber-600"></i> Jaringan Jalan
+          </span>
+          <span id="detail-road-stats" class="font-bold text-slate-900">-</span>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-3.5 h-3.5 text-orange-600"></i> Bangunan Terpetakan
+          </span>
+          <span id="detail-building-count" class="font-bold text-slate-900">-</span>
+        </div>
+      </div>
+
+      <!-- Highlighted POI Breakdown -->
+      <div id="detail-poi-breakdown" class="space-y-1.5"></div>
+
+      <!-- Actions -->
+      <div class="grid grid-cols-1 gap-2 pt-1">
+        <button
+          id="detail-zoom-btn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+        >
+          <i data-lucide="zoom-in" class="w-4 h-4"></i>
+          Zoom ke Kelurahan Ini
+        </button>
+        <button
+          id="detail-show-poi-btn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition-colors cursor-pointer"
+        >
+          <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i>
+          Tampilkan Layer Fasilitas Umum
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Interactive Legend -->
+  <div id="legend-panel" class="fixed bottom-7 right-3 z-[460] max-w-[260px]">
+    <div class="glass-panel rounded-2xl overflow-hidden">
+      <button
+        id="btn-toggle-legend"
+        type="button"
+        class="w-full px-3.5 py-2 flex items-center justify-between gap-4 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 hover:bg-slate-50/70 cursor-pointer"
+      >
+        <span class="flex items-center gap-1.5">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5 text-emerald-600"></i>
+          Legenda Peta
+        </span>
+        <i data-lucide="chevron-down" id="icon-legend-chevron" class="w-3.5 h-3.5 text-slate-400 transition-transform"></i>
+      </button>
+
+      <div id="legend-content" class="px-3.5 pb-3 pt-1 border-t border-slate-200/70 space-y-2 text-[11px] max-h-64 overflow-y-auto custom-scroll">
+        <!-- Populated dynamically by custom.js based on active layers -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Profil Kecamatan Purwokerto Utara -->
+  <div
+    id="profile-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-profile-title"
+    class="hidden fixed inset-0 z-[700] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-800 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="landmark" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div>
+            <h2 id="modal-profile-title" class="text-base font-extrabold">Profil Administrasi Kecamatan Purwokerto Utara</h2>
+            <p class="text-[11px] text-emerald-200">Kabupaten Banyumas &bull; Provinsi Jawa Tengah</p>
+          </div>
+        </div>
+        <button
+          id="btn-close-profile"
+          type="button"
+          aria-label="Tutup modal profil"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-xs text-slate-700">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="modal-meta-grid">
+          <!-- Populated dynamically from BatasKecamatanPurwokertoUtara_1 -->
+        </div>
+
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 mb-2">
+            Rekapitulasi 5 Kelurahan Fokus WebGIS
+          </h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11.5px]">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2">Kelurahan</th>
+                  <th class="px-3 py-2 text-right">Luas (Ha)</th>
+                  <th class="px-3 py-2 text-right">Fasum/POI</th>
+                  <th class="px-3 py-2 text-right">RTH</th>
+                  <th class="px-3 py-2 text-right">Jalan (km)</th>
+                  <th class="px-3 py-2 text-right">Bangunan</th>
+                </tr>
+              </thead>
+              <tbody id="modal-kelurahan-table" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-[11px] text-emerald-900 leading-relaxed">
+          <strong>Catatan Sumber Data:</strong> Batas administrasi kecamatan dan 5 kelurahan mengacu pada dataset batas wilayah resmi
+          <code class="px-1 py-0.5 rounded bg-emerald-100 font-mono text-[10px]">BATASWILAYAH_KECAMATAN.gdb</code>
+          (total cakupan 5 kelurahan: <strong id="modal-total-cakupan">640,88 Ha</strong> dari total luas kecamatan <strong id="modal-luas-kec">9,48 km²</strong>).
+          Layer lama dari grup UTS telah disembunyikan sepenuhnya agar presentasi fokus di tingkat kecamatan.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- qgis2web GeoJSONP Data Files (Bangunan_10 di-lazy-load saat layer diaktifkan) -->
+  <script src="./data/BatasKecamatanPurwokertoUtara_1.js"></script>
+  <script src="./data/Batas5KelurahanPurwokertoUtara_2.js"></script>
+  <script src="./data/FasilitasUmum5Kelurahan_3.js"></script>
+  <script src="./data/RuangTerbukaHijau5Kelurahan_4.js"></script>
+  <script src="./data/JaringanJalanBancarkembar_5.js"></script>
+  <script src="./data/JaringanJalanSumampir_6.js"></script>
+  <script src="./data/JaringanJalanGrendeng_7.js"></script>
+  <script src="./data/JaringanJalanKarangwangkal_8.js"></script>
+  <script src="./data/JaringanJalanPabuaran_9.js"></script>
+
+  <!-- WebGIS Application Logic -->
+  <script src="./custom_code/custom.js"></script>
+</body>
+</html>

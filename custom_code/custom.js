@@ -36,32 +36,32 @@
     },
     poiCategories: {
       'Sekolah': {
-        color: '#0284c7',
+        color: '#43a047',
         icon: './markers/sekolah.svg',
         label: 'Sekolah & Kampus',
       },
       'Tempat Ibadah': {
-        color: '#059669',
+        color: '#1b8a5a',
         icon: './markers/masjid.svg',
         label: 'Tempat Ibadah',
       },
       'Fasilitas Kesehatan': {
-        color: '#dc2626',
+        color: '#2e7d32',
         icon: './markers/kesehatan.svg',
         label: 'Fasilitas Kesehatan',
       },
       'Kantor Pemerintahan': {
-        color: '#4f46e5',
+        color: '#285c34',
         icon: './markers/pemerintahan.svg',
         label: 'Kantor Pemerintahan',
       },
       'Kantor Polisi': {
-        color: '#1e293b',
+        color: '#1b5e20',
         icon: './markers/polisi.svg',
         label: 'Kantor Polisi',
       },
       'Rumah': {
-        color: '#d97706',
+        color: '#1e7e34',
         icon: './markers/rumah.svg',
         label: 'Rumah / Referensi',
       },
@@ -365,13 +365,11 @@
 
   function createPoiIcon(kategori) {
     const meta = CONFIG.poiCategories[kategori] || {
-      color: '#059669',
+      color: '#285c34',
       icon: './markers/pemerintahan.svg',
     };
     const html =
-      '<div class="poi-marker-circle" style="background-color:' +
-      meta.color +
-      ';">' +
+      '<div class="poi-marker-circle">' +
       '<img src="' +
       meta.icon +
       '" alt="' +
@@ -382,8 +380,8 @@
     return L.divIcon({
       className: 'poi-marker-wrap',
       html: html,
-      iconSize: [30, 30],
-      iconAnchor: [15, 15],
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
       popupAnchor: [0, -14],
     });
   }
@@ -917,13 +915,11 @@
         if (!activePoiCategories.has(kat)) return;
         blocks.push(
           '<div class="flex items-center gap-2">' +
-            '<span class="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style="background:' +
-            meta.color +
-            '">' +
             '<img src="' +
             meta.icon +
-            '" class="w-2.5 h-2.5" style="filter:brightness(0) invert(1)" alt="" />' +
-            '</span>' +
+            '" class="w-4 h-4 shrink-0 object-contain" alt="' +
+            escapeHtml(kat) +
+            '" />' +
             '<span class="text-slate-700">' +
             escapeHtml(kat) +
             '</span>' +

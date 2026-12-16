@@ -1,6 +1,6 @@
 /* ==========================================================================
    WebGIS & Profil Wilayah — Kecamatan Purwokerto Utara, Kabupaten Banyumas
-   Kompatibel dengan struktur ekspor qgis2web (data/*.js & markers/*.svg)
+   Apple Maps / iOS Maps Style • Kompatibel qgis2web (data/*.js & markers/*.svg)
    ========================================================================== */
 
 (function () {
@@ -11,15 +11,14 @@
    * 1. KONFIGURASI UTAMA (MUDAH DIEDIT)
    * ------------------------------------------------------------------------
    * - Ubah `pendudukKecamatan` bila ada pembaruan angka penduduk BPS.
-   * - Jika Anda mengekspor ulang dari qgis2web dengan nomor indeks berbeda
-   *   (misal: json_Batas5KelurahanPurwokertoUtara_4), fungsi `resolveLayerData`
-   *   akan otomatis mencari variabel global yang cocok berdasarkan prefiks.
+   * - `resolveLayerData()` otomatis mendeteksi variabel global `json_*`
+   *   meskipun indeks angka ekspor qgis2web berubah.
    */
   const CONFIG = {
     pendudukKecamatan: 50955, // <-- Edit angka jumlah penduduk kecamatan di sini
     sumberPenduduk: 'BPS Kec. Purwokerto Utara',
+    cartoApiKey: 'cb1_5qqi_1_c460cd15f446667e726fb0ec',
     lazyBuildingsScript: './data/Bangunan5Kelurahan_10.js',
-    // Jumlah bangunan per kelurahan (dipakai di profil sebelum lazy-load selesai)
     buildingCountCache: {
       Bancarkembar: 3075,
       Sumampir: 3280,
@@ -27,13 +26,15 @@
       Pabuaran: 1655,
       Karangwangkal: 917,
     },
+    // Palet warna iOS System Colors untuk 5 Kelurahan Fokus
     kelurahanColors: {
-      Bancarkembar: '#059669', // Emerald
-      Sumampir: '#0284c7',     // Sky Blue
-      Grendeng: '#d97706',     // Amber
-      Karangwangkal: '#7c3aed',// Violet
-      Pabuaran: '#e11d48',     // Rose
+      Bancarkembar: '#34C759',  // iOS Green
+      Sumampir: '#007AFF',      // iOS Blue
+      Grendeng: '#FF9500',      // iOS Orange
+      Karangwangkal: '#AF52DE', // iOS Purple
+      Pabuaran: '#FF2D55',      // iOS Pink
     },
+    // Warna & Ikon SVG Asli QGIS (tanpa filter pemutih)
     poiCategories: {
       'Sekolah': {
         color: '#43a047',
@@ -67,17 +68,14 @@
       },
     },
     roadLayers: [
-      { key: 'Bancarkembar', prefix: 'JaringanJalanBancarkembar', color: '#059669' },
-      { key: 'Sumampir', prefix: 'JaringanJalanSumampir', color: '#0284c7' },
-      { key: 'Grendeng', prefix: 'JaringanJalanGrendeng', color: '#d97706' },
-      { key: 'Karangwangkal', prefix: 'JaringanJalanKarangwangkal', color: '#7c3aed' },
-      { key: 'Pabuaran', prefix: 'JaringanJalanPabuaran', color: '#e11d48' },
+      { key: 'Bancarkembar', prefix: 'JaringanJalanBancarkembar', color: '#34C759' },
+      { key: 'Sumampir', prefix: 'JaringanJalanSumampir', color: '#007AFF' },
+      { key: 'Grendeng', prefix: 'JaringanJalanGrendeng', color: '#FF9500' },
+      { key: 'Karangwangkal', prefix: 'JaringanJalanKarangwangkal', color: '#AF52DE' },
+      { key: 'Pabuaran', prefix: 'JaringanJalanPabuaran', color: '#FF2D55' },
     ],
   };
 
-  /**
-   * Mencari objek GeoJSON global hasil ekspor qgis2web meskipun indeks akhir (_1, _2, dst.) berubah.
-   */
   function resolveLayerData(varPrefix, exactName) {
     if (exactName && window[exactName]) return window[exactName];
     const target = 'json_' + varPrefix;
@@ -119,7 +117,6 @@
     roadDatasets[item.key] = resolveLayerData(item.prefix);
   });
 
-  // Ringkasan statistik per kelurahan dari data tersemat
   const statsByKelurahan = {};
   if (kelData && Array.isArray(kelData.features)) {
     kelData.features.forEach((f) => {
@@ -174,7 +171,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 3. INISIALISASI PETA LEAFLET & BASEMAP
+  // 3. INISIALISASI PETA LEAFLET & BASEMAP (DEFAULT: CARTO VOYAGER / JELAJAHI)
   // ------------------------------------------------------------------------
   const map = L.map('map', {
     zoomControl: false,
@@ -185,7 +182,6 @@
 
   const canvasRenderer = L.canvas({ padding: 0.5 });
 
-  // Custom pane ordering agar titik POI selalu mudah diklik di atas poligon & jalan
   map.createPane('pane-kecamatan').style.zIndex = 390;
   map.createPane('pane-kelurahan').style.zIndex = 400;
   map.createPane('pane-rth').style.zIndex = 410;
@@ -193,7 +189,19 @@
   map.createPane('pane-roads').style.zIndex = 425;
   map.createPane('pane-poi').style.zIndex = 450;
 
+  const cartoKeyParam = CONFIG.cartoApiKey
+    ? '?key=' + encodeURIComponent(CONFIG.cartoApiKey)
+    : '';
+
   const basemaps = {
+    explore: L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + cartoKeyParam,
+      {
+        subdomains: 'abcd',
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      }
+    ),
     osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
@@ -205,27 +213,21 @@
         attribution: '&copy; Esri World Imagery',
       }
     ),
-    clean: L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      {
-        maxZoom: 20,
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-      }
-    ),
     dark: L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' + cartoKeyParam,
       {
+        subdomains: 'abcd',
         maxZoom: 20,
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
       }
     ),
   };
 
-  let activeBasemapKey = 'osm';
-  basemaps.osm.addTo(map);
+  let activeBasemapKey = 'explore';
+  basemaps.explore.addTo(map);
 
   // ------------------------------------------------------------------------
-  // 4. LAYER OPERASIONAL (DEFAULT ON: KECAMATAN & 5 KELURAHAN SAJA)
+  // 4. LAYER OPERASIONAL (DEFAULT ON: HANYA BATAS KECAMATAN & 5 KELURAHAN)
   // ------------------------------------------------------------------------
   const layerState = {
     kecamatan: true,
@@ -247,30 +249,33 @@
   const poiMarkersByName = [];
   const activePoiCategories = new Set(Object.keys(CONFIG.poiCategories));
 
+  function getKecamatanStyle() {
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+    return {
+      color: isDark ? '#E5E5EA' : '#1C1C1E',
+      weight: 2.5,
+      dashArray: '8, 6',
+      fillColor: '#34C759',
+      fillOpacity: 0.03,
+    };
+  }
+
   // Layer 1: Batas Kecamatan Purwokerto Utara (DEFAULT ON)
   const kecamatanLayer = L.geoJSON(kecData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-kecamatan',
-    style: function () {
-      return {
-        color: '#0f172a',
-        weight: 3,
-        dashArray: '8, 6',
-        fillColor: '#10b981',
-        fillOpacity: 0.04,
-      };
-    },
+    style: getKecamatanStyle,
     onEachFeature: function (feature, layer) {
       const p = feature.properties || {};
       const popupHtml =
-        '<div class="bg-slate-900 text-white px-4 py-2.5">' +
-        '<div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Batas Administrasi Kecamatan</div>' +
-        '<div class="text-sm font-extrabold">' + escapeHtml(p.NAMOBJ || p.WADMKC || 'Purwokerto Utara') + '</div>' +
+        '<div class="bg-[#1C1C1E] text-white px-4 py-3">' +
+        '<div class="text-[10px] font-semibold uppercase tracking-wider text-[#34C759]">Batas Administrasi</div>' +
+        '<div class="text-sm font-bold mt-0.5">' + escapeHtml(p.NAMOBJ || p.WADMKC || 'Purwokerto Utara') + '</div>' +
         '</div>' +
-        '<div class="p-3.5 text-xs space-y-1.5 bg-white text-slate-700">' +
-        '<div class="flex justify-between"><span class="text-slate-500">Kode Kec.</span><strong>' + escapeHtml(p.KDCPUM || '33.02.27') + '</strong></div>' +
-        '<div class="flex justify-between"><span class="text-slate-500">Kabupaten</span><strong>' + escapeHtml(p.WADMKK || 'Banyumas') + '</strong></div>' +
-        '<div class="flex justify-between"><span class="text-slate-500">Provinsi</span><strong>' + escapeHtml(p.WADMPR || 'Jawa Tengah') + '</strong></div>' +
-        '<div class="flex justify-between"><span class="text-slate-500">Luas Wilayah</span><strong>' + formatNumberID(p.LUASWH, 2) + ' km²</strong></div>' +
+        '<div class="p-3.5 text-xs space-y-1.5 ios-text-primary">' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Kode Kec.</span><strong>' + escapeHtml(p.KDCPUM || '33.02.27') + '</strong></div>' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Kabupaten</span><strong>' + escapeHtml(p.WADMKK || 'Banyumas') + '</strong></div>' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Provinsi</span><strong>' + escapeHtml(p.WADMPR || 'Jawa Tengah') + '</strong></div>' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Luas Wilayah</span><strong>' + formatNumberID(p.LUASWH, 2) + ' km²</strong></div>' +
         '</div>';
       layer.bindPopup(popupHtml);
     },
@@ -278,13 +283,14 @@
 
   function getKelurahanBaseStyle(feature) {
     const name = feature.properties.NAME_4;
-    const color = CONFIG.kelurahanColors[name] || '#059669';
+    const color = CONFIG.kelurahanColors[name] || '#34C759';
     const isSelected = selectedKelurahanName === name;
+    const isDark = activeBasemapKey === 'dark';
     return {
-      color: isSelected ? '#0f172a' : color,
-      weight: isSelected ? 3.5 : 2,
+      color: isSelected ? (isDark ? '#FFFFFF' : '#1C1C1E') : color,
+      weight: isSelected ? 3.2 : 2,
       fillColor: color,
-      fillOpacity: isSelected ? 0.34 : 0.17,
+      fillOpacity: isSelected ? 0.34 : 0.16,
     };
   }
 
@@ -321,39 +327,39 @@
     },
   }).addTo(map);
 
-  function refreshKelurahanStyles() {
+  function refreshBoundaryStyles() {
+    kecamatanLayer.setStyle(getKecamatanStyle());
     kelurahanLayer.eachLayer((layer) => {
       layer.setStyle(getKelurahanBaseStyle(layer.feature));
     });
   }
 
-  // Initial Map Extent: Fit Kecamatan + 5 Kelurahan nicely
   function resetMapExtent() {
     selectedKelurahanName = null;
-    refreshKelurahanStyles();
+    refreshBoundaryStyles();
     closeDetailPanel();
     updateKelurahanNavActive();
     const targetLayer = kecamatanLayer.getLayers().length ? kecamatanLayer : kelurahanLayer;
     const bounds = targetLayer.getBounds();
     if (bounds && bounds.isValid()) {
-      const paddingLeft = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768 ? 375 : 30;
+      const desktopOpen = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768;
+      const paddingLeft = desktopOpen ? 388 : 36;
       map.flyToBounds(bounds, {
-        paddingTopLeft: [paddingLeft, 85],
-        paddingBottomRight: [35, 35],
-        duration: 0.7,
+        paddingTopLeft: [paddingLeft, 36],
+        paddingBottomRight: [68, 36],
+        duration: 0.65,
       });
     }
   }
 
-  // Set initial view immediately without long initial animation
   (function initBounds() {
     const targetLayer = kecamatanLayer.getLayers().length ? kecamatanLayer : kelurahanLayer;
     const bounds = targetLayer.getBounds();
     if (bounds && bounds.isValid()) {
-      const paddingLeft = window.innerWidth >= 768 ? 375 : 24;
+      const paddingLeft = window.innerWidth >= 768 ? 388 : 24;
       map.fitBounds(bounds, {
-        paddingTopLeft: [paddingLeft, 80],
-        paddingBottomRight: [30, 30],
+        paddingTopLeft: [paddingLeft, 36],
+        paddingBottomRight: [68, window.innerWidth >= 768 ? 36 : 190],
       });
     } else {
       map.setView([-7.405, 109.245], 14);
@@ -394,7 +400,7 @@
 
       const latlng = [coords[1], coords[0]];
       const kategori = p.Kategori || 'Lainnya';
-      const meta = CONFIG.poiCategories[kategori] || { color: '#059669', label: kategori };
+      const meta = CONFIG.poiCategories[kategori] || { color: '#285c34', label: kategori };
 
       const marker = L.marker(latlng, {
         pane: 'pane-poi',
@@ -408,31 +414,31 @@
       const popupHtml =
         '<div style="background:' +
         meta.color +
-        '" class="text-white px-4 py-2.5">' +
-        '<div class="text-[10px] font-bold uppercase tracking-wider opacity-90">' +
+        '" class="text-white px-4 py-3">' +
+        '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">' +
         escapeHtml(kategori) +
         (p.Tipe ? ' &bull; ' + escapeHtml(p.Tipe) : '') +
         '</div>' +
-        '<div class="text-sm font-extrabold leading-snug mt-0.5">' +
+        '<div class="text-[14px] font-bold leading-snug mt-0.5">' +
         escapeHtml(p.Nama || 'Tanpa Nama') +
         '</div>' +
         '</div>' +
-        '<div class="p-3.5 text-xs bg-white text-slate-700 space-y-2">' +
-        '<div><span class="text-slate-400 block text-[10px] font-semibold">Kelurahan</span><strong>' +
+        '<div class="p-3.5 text-xs space-y-2.5 ios-text-primary">' +
+        '<div><span class="ios-text-secondary block text-[10px] font-semibold uppercase">Kelurahan</span><strong>' +
         escapeHtml(p.Kelurahan || '-') +
         '</strong></div>' +
-        '<div><span class="text-slate-400 block text-[10px] font-semibold">Alamat</span><span>' +
+        '<div><span class="ios-text-secondary block text-[10px] font-semibold uppercase">Alamat</span><span>' +
         escapeHtml(p.Alamat || 'Kecamatan Purwokerto Utara') +
         '</span></div>' +
         '<a href="' +
         gmapsUrl +
-        '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white font-semibold text-[11px] transition-colors">Buka di Google Maps</a>' +
+        '" target="_blank" rel="noopener noreferrer" class="ios-popup-cta inline-flex items-center justify-center w-full py-2 px-3 rounded-[10px] bg-[#007AFF] hover:bg-[#0066D6] text-white font-semibold text-[11.5px] transition-colors">Buka di Google Maps</a>' +
         '</div>';
 
       marker.bindPopup(popupHtml);
       marker.bindTooltip(escapeHtml(p.Nama || 'POI'), {
         direction: 'top',
-        offset: [0, -12],
+        offset: [0, -14],
         className: 'webgis-tooltip',
       });
 
@@ -452,31 +458,31 @@
   }
   rebuildVisiblePoiMarkers();
 
-  // Layer 4 (Opsional OFF): Ruang Terbuka Hijau (5 Kelurahan)
+  // Layer 4 (Opsional OFF): Ruang Terbuka Hijau
   const rthLayer = L.geoJSON(rthData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-rth',
     renderer: canvasRenderer,
     style: function () {
       return {
-        color: '#3f6212',
+        color: '#28A745',
         weight: 1,
-        fillColor: '#84cc16',
-        fillOpacity: 0.45,
+        fillColor: '#34C759',
+        fillOpacity: 0.40,
       };
     },
     onEachFeature: function (feature, layer) {
       const p = feature.properties || {};
       const html =
-        '<div class="bg-lime-700 text-white px-4 py-2.5">' +
-        '<div class="text-[10px] font-bold uppercase tracking-wider text-lime-200">Ruang Terbuka Hijau</div>' +
-        '<div class="text-sm font-extrabold mt-0.5">' +
+        '<div class="bg-[#28A745] text-white px-4 py-3">' +
+        '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Ruang Terbuka Hijau</div>' +
+        '<div class="text-sm font-bold mt-0.5">' +
         escapeHtml(p.Nama || p.Kategori || 'Area Hijau') +
         '</div>' +
         '</div>' +
-        '<div class="p-3.5 text-xs bg-white text-slate-700 space-y-1.5">' +
-        '<div class="flex justify-between"><span class="text-slate-500">Kategori</span><strong>' + escapeHtml(p.Kategori || '-') + '</strong></div>' +
-        '<div class="flex justify-between"><span class="text-slate-500">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
-        '<div class="flex justify-between"><span class="text-slate-500">Luas</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m² (' + formatNumberID(p.Luas_Ha, 3) + ' Ha)</strong></div>' +
+        '<div class="p-3.5 text-xs space-y-1.5 ios-text-primary">' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Kategori</span><strong>' + escapeHtml(p.Kategori || '-') + '</strong></div>' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
+        '<div class="flex justify-between"><span class="ios-text-secondary">Luas</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m² (' + formatNumberID(p.Luas_Ha, 3) + ' Ha)</strong></div>' +
         '</div>';
       layer.bindPopup(html);
     },
@@ -495,23 +501,23 @@
         return {
           color: item.color,
           weight: isPrimary ? 3.2 : 1.8,
-          opacity: 0.85,
+          opacity: 0.88,
         };
       },
       onEachFeature: function (feature, layer) {
         const p = feature.properties || {};
         const html =
-          '<div class="bg-slate-800 text-white px-4 py-2.5">' +
-          '<div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Jaringan Jalan</div>' +
-          '<div class="text-sm font-extrabold mt-0.5">' +
+          '<div class="bg-[#1C1C1E] text-white px-4 py-3">' +
+          '<div class="text-[10px] font-semibold uppercase tracking-wider text-[#FF9500]">Jaringan Jalan</div>' +
+          '<div class="text-sm font-bold mt-0.5">' +
           escapeHtml(p.NamaJalan || 'Ruas Jalan Lingkungan') +
           '</div>' +
           '</div>' +
-          '<div class="p-3.5 text-xs bg-white text-slate-700 space-y-1.5">' +
-          '<div class="flex justify-between"><span class="text-slate-500">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || item.key) + '</strong></div>' +
-          '<div class="flex justify-between"><span class="text-slate-500">Tipe Jalan</span><strong>' + escapeHtml(p.TipeJalan || '-') + '</strong></div>' +
-          '<div class="flex justify-between"><span class="text-slate-500">Lebar</span><strong>' + (p.LebarJalan ? escapeHtml(p.LebarJalan) + ' m' : '-') + '</strong></div>' +
-          '<div class="flex justify-between"><span class="text-slate-500">Panjang</span><strong>' + formatNumberID(p.Panjang_m, 1) + ' m</strong></div>' +
+          '<div class="p-3.5 text-xs space-y-1.5 ios-text-primary">' +
+          '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || item.key) + '</strong></div>' +
+          '<div class="flex justify-between"><span class="ios-text-secondary">Tipe Jalan</span><strong>' + escapeHtml(p.TipeJalan || '-') + '</strong></div>' +
+          '<div class="flex justify-between"><span class="ios-text-secondary">Lebar</span><strong>' + (p.LebarJalan ? escapeHtml(p.LebarJalan) + ' m' : '-') + '</strong></div>' +
+          '<div class="flex justify-between"><span class="ios-text-secondary">Panjang</span><strong>' + formatNumberID(p.Panjang_m, 1) + ' m</strong></div>' +
           '</div>';
         layer.bindPopup(html);
       },
@@ -554,22 +560,22 @@
           return {
             color: '#c2410c',
             weight: 0.6,
-            fillColor: '#fb923c',
-            fillOpacity: 0.55,
+            fillColor: '#FF9500',
+            fillOpacity: 0.48,
           };
         },
         onEachFeature: function (feature, layer) {
           const p = feature.properties || {};
           const title = p.name || (p.building && p.building !== 'yes' ? 'Bangunan (' + p.building + ')' : 'Bangunan');
           const html =
-            '<div class="bg-orange-700 text-white px-4 py-2">' +
-            '<div class="text-[10px] font-bold uppercase tracking-wider text-orange-200">Tapak Bangunan</div>' +
-            '<div class="text-xs font-extrabold mt-0.5">' + escapeHtml(title) + '</div>' +
+            '<div class="bg-[#FF6B00] text-white px-4 py-2.5">' +
+            '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Tapak Bangunan</div>' +
+            '<div class="text-xs font-bold mt-0.5">' + escapeHtml(title) + '</div>' +
             '</div>' +
-            '<div class="p-3 text-xs bg-white text-slate-700 space-y-1">' +
-            '<div class="flex justify-between"><span class="text-slate-500">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
-            '<div class="flex justify-between"><span class="text-slate-500">Tipe</span><strong>' + escapeHtml(p.building || 'yes') + '</strong></div>' +
-            '<div class="flex justify-between"><span class="text-slate-500">Luas Tapak</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m²</strong></div>' +
+            '<div class="p-3 text-xs space-y-1 ios-text-primary">' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Tipe</span><strong>' + escapeHtml(p.building || 'yes') + '</strong></div>' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Luas Tapak</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m²</strong></div>' +
             '</div>';
           layer.bindPopup(html);
         },
@@ -611,7 +617,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // 5. PANEL NAVIGASI KELURAHAN, DETAIL PANEL, & POPULATE STATISTIK
+  // 5. STATISTIK, NAVIGASI 5 KELURAHAN, & iOS PLACE CARD
   // ------------------------------------------------------------------------
   function populateStatsCards() {
     const kecProps = (kecData && kecData.features[0] && kecData.features[0].properties) || {};
@@ -629,12 +635,12 @@
     document.getElementById('stat-luas-kec').textContent = formatNumberID(kecProps.LUASWH || 9.48, 2) + ' km²';
     document.getElementById('stat-luas-5kel').textContent = formatNumberID(totalHa, 2) + ' Ha';
     document.getElementById('stat-luas-5kel-km').textContent = formatNumberID(totalKm2, 2) + ' km² terpetakan';
-    document.getElementById('stat-jml-kel').textContent = Object.keys(statsByKelurahan).length + ' Wilayah';
+    document.getElementById('stat-jml-kel').textContent = Object.keys(statsByKelurahan).length + ' Kelurahan';
     document.getElementById('stat-jml-poi').textContent = formatNumberID(totalPoi, 0) + ' Titik';
     document.getElementById('stat-penduduk').textContent = formatNumberID(CONFIG.pendudukKecamatan, 0) + ' Jiwa';
     document.getElementById('stat-penduduk-sumber').textContent = CONFIG.sumberPenduduk;
 
-    document.getElementById('subtitle-poi-count').textContent = formatNumberID(totalPoi, 0) + ' Titik Fasilitas & Referensi';
+    document.getElementById('subtitle-poi-count').textContent = formatNumberID(totalPoi, 0) + ' Titik Fasilitas & POI';
     document.getElementById('subtitle-rth-count').textContent = formatNumberID(totalRth, 0) + ' Poligon (' + formatNumberID(totalRthHa, 2) + ' Ha)';
     document.getElementById('subtitle-roads-count').textContent = formatNumberID(totalRoadSeg, 0) + ' Ruas (' + formatNumberID(totalRoadKm, 2) + ' km)';
   }
@@ -646,38 +652,41 @@
     const sortedNames = Object.keys(statsByKelurahan).sort();
     sortedNames.forEach((name) => {
       const st = statsByKelurahan[name];
-      const color = CONFIG.kelurahanColors[name] || '#059669';
+      const color = CONFIG.kelurahanColors[name] || '#34C759';
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.kelurahan = name;
       btn.className =
-        'kel-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-emerald-50/90 border border-slate-200/80 text-left transition-all cursor-pointer group';
+        'kel-nav-item ios-row w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left cursor-pointer group';
 
       btn.innerHTML =
         '<div class="flex items-center gap-2.5 min-w-0">' +
-        '<span class="w-3 h-3 rounded-full shrink-0 shadow-sm" style="background:' +
+        '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' +
         color +
         '"></span>' +
         '<div class="min-w-0">' +
-        '<div class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">' +
+        '<div class="text-[13px] font-semibold ios-text-primary group-hover:text-[#007AFF] truncate">' +
         escapeHtml(name) +
         '</div>' +
-        '<div class="text-[10px] text-slate-400">' +
+        '<div class="text-[10.5px] ios-text-secondary">' +
         st.poiCount +
-        ' Fasum/POI &bull; ' +
+        ' POI &bull; ' +
         formatNumberID(st.roadKm, 1) +
         ' km jalan</div>' +
         '</div>' +
         '</div>' +
-        '<span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg shrink-0">' +
+        '<div class="flex items-center gap-1.5 shrink-0">' +
+        '<span class="text-[11px] font-semibold ios-text-secondary">' +
         formatNumberID(st.luasHa, 1) +
-        ' Ha</span>';
+        ' Ha</span>' +
+        '<i data-lucide="chevron-right" class="w-3.5 h-3.5 ios-text-tertiary"></i>' +
+        '</div>';
 
       btn.addEventListener('click', function () {
         focusKelurahan(name);
         if (window.innerWidth < 768) {
-          setSidebarOpen(false);
+          document.getElementById('sidebar-panel').classList.remove('mobile-expanded');
         }
       });
 
@@ -688,19 +697,28 @@
   function updateKelurahanNavActive() {
     document.querySelectorAll('.kel-nav-item').forEach((btn) => {
       const isMatch = btn.dataset.kelurahan === selectedKelurahanName;
-      btn.classList.toggle('ring-2', isMatch);
-      btn.classList.toggle('ring-emerald-600', isMatch);
-      btn.classList.toggle('bg-emerald-50', isMatch);
+      btn.style.backgroundColor = isMatch ? 'var(--ios-blue-soft)' : '';
     });
+  }
+
+  function closeBasemapPopover() {
+    const popover = document.getElementById('basemap-popover');
+    const btn = document.getElementById('btn-basemap-popover');
+    if (popover && !popover.classList.contains('is-hidden')) {
+      popover.classList.add('is-hidden');
+      btn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   function openDetailPanel(kelName) {
     const st = statsByKelurahan[kelName];
     if (!st) return;
 
+    closeBasemapPopover();
+
     const props = st.feature.properties || {};
     const panel = document.getElementById('detail-panel');
-    document.getElementById('detail-title').textContent = 'Kelurahan ' + kelName;
+    document.getElementById('detail-title').textContent = 'Kel. ' + kelName;
     document.getElementById('detail-subtitle').textContent =
       'Kec. ' + (props.NAME_3 || 'Purwokerto Utara') + ' • Kab. ' + (props.NAME_2 || 'Banyumas');
 
@@ -718,15 +736,15 @@
     const cats = Object.entries(st.poiByCategory);
     if (cats.length) {
       breakdownBox.innerHTML =
-        '<div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Rincian Fasilitas di ' +
+        '<div class="text-[10.5px] font-semibold uppercase tracking-wider ios-text-secondary px-0.5">Fasilitas di ' +
         escapeHtml(kelName) +
         '</div>' +
         '<div class="flex flex-wrap gap-1.5">' +
         cats
           .map(([k, count]) => {
-            const meta = CONFIG.poiCategories[k] || { color: '#059669' };
+            const meta = CONFIG.poiCategories[k] || { color: '#285c34' };
             return (
-              '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-700">' +
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ios-field text-[11px] font-semibold ios-text-primary">' +
               '<span class="w-2 h-2 rounded-full" style="background:' +
               meta.color +
               '"></span>' +
@@ -743,7 +761,7 @@
     }
 
     document.getElementById('detail-zoom-btn').onclick = function () {
-      zoomToKelurahanLayer(kelName, 15.5);
+      zoomToKelurahanLayer(kelName, 16);
     };
 
     document.getElementById('detail-show-poi-btn').onclick = function () {
@@ -752,7 +770,7 @@
         togglePoi.checked = true;
         togglePoi.dispatchEvent(new Event('change'));
       }
-      zoomToKelurahanLayer(kelName, 15.5);
+      zoomToKelurahanLayer(kelName, 16);
     };
 
     panel.classList.remove('is-hidden');
@@ -771,22 +789,23 @@
       kelurahanLayer.addTo(map);
       updateLegend();
     }
-    const paddingLeft = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768 ? 375 : 40;
-    const paddingRight = window.innerWidth >= 768 ? 360 : 40;
+    const desktopOpen = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768;
+    const paddingLeft = desktopOpen ? 388 : 40;
+    const paddingRight = window.innerWidth >= 768 ? 416 : 24;
     map.flyToBounds(target.getBounds(), {
-      paddingTopLeft: [paddingLeft, 90],
-      paddingBottomRight: [paddingRight, 50],
+      paddingTopLeft: [paddingLeft, 48],
+      paddingBottomRight: [paddingRight, 48],
       maxZoom: maxZ || 16,
-      duration: 0.75,
+      duration: 0.7,
     });
   }
 
   function focusKelurahan(kelName) {
     selectedKelurahanName = kelName;
-    refreshKelurahanStyles();
+    refreshBoundaryStyles();
     updateKelurahanNavActive();
-    zoomToKelurahanLayer(kelName, 16);
     openDetailPanel(kelName);
+    zoomToKelurahanLayer(kelName, 16);
   }
 
   // ------------------------------------------------------------------------
@@ -799,23 +818,27 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.kat = kat;
-      btn.className =
-        'poi-chip inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer bg-slate-900 text-white border-slate-900';
+      const applyStyle = (isActive) => {
+        btn.className = isActive
+          ? 'poi-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer bg-[#007AFF] text-white shadow-sm'
+          : 'poi-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer ios-field ios-text-secondary';
+      };
+      applyStyle(activePoiCategories.has(kat));
       btn.innerHTML =
-        '<span class="w-2 h-2 rounded-full" style="background:' +
-        meta.color +
-        '"></span>' +
-        escapeHtml(kat);
+        '<img src="' +
+        meta.icon +
+        '" class="w-3.5 h-3.5 shrink-0 object-contain" alt="" />' +
+        '<span>' +
+        escapeHtml(kat) +
+        '</span>';
 
       btn.addEventListener('click', function () {
         if (activePoiCategories.has(kat)) {
           activePoiCategories.delete(kat);
-          btn.className =
-            'poi-chip inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer bg-white text-slate-600 border-slate-200';
+          applyStyle(false);
         } else {
           activePoiCategories.add(kat);
-          btn.className =
-            'poi-chip inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer bg-slate-900 text-white border-slate-900';
+          applyStyle(true);
         }
         rebuildVisiblePoiMarkers();
         updateLegend();
@@ -832,18 +855,18 @@
       const st = statsByKelurahan[item.key] || { roadSegments: 0, roadKm: 0 };
       const label = document.createElement('label');
       label.className =
-        'flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-white cursor-pointer';
+        'flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-black/5 cursor-pointer';
       label.innerHTML =
-        '<span class="flex items-center gap-2 text-[11px] font-semibold text-slate-700">' +
+        '<span class="flex items-center gap-2 text-[11px] font-semibold ios-text-primary">' +
         '<span class="w-3 h-0.5 rounded" style="background:' +
         item.color +
         '"></span>' +
         escapeHtml(item.key) +
-        ' <span class="text-[10px] text-slate-400">(' +
+        ' <span class="text-[10px] ios-text-tertiary">(' +
         formatNumberID(st.roadKm, 1) +
         ' km)</span>' +
         '</span>' +
-        '<input type="checkbox" class="road-sub-toggle accent-emerald-600 cursor-pointer" data-kel="' +
+        '<input type="checkbox" class="road-sub-toggle accent-[#34C759] cursor-pointer" data-kel="' +
         escapeHtml(item.key) +
         '" />';
 
@@ -881,18 +904,21 @@
   function updateLegend() {
     const container = document.getElementById('legend-content');
     const blocks = [];
+    const kecStroke = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite' ? '#E5E5EA' : '#1C1C1E';
 
     if (layerState.kecamatan) {
       blocks.push(
         '<div class="flex items-center gap-2">' +
-          '<span class="w-4 h-3 border-2 border-dashed border-slate-900 rounded-sm shrink-0"></span>' +
-          '<span class="font-semibold text-slate-700">Batas Kec. Purwokerto Utara</span>' +
+          '<span class="w-4 h-3 border-2 border-dashed rounded-sm shrink-0" style="border-color:' +
+          kecStroke +
+          '"></span>' +
+          '<span class="font-semibold ios-text-primary">Batas Kec. Purwokerto Utara</span>' +
           '</div>'
       );
     }
 
     if (layerState.kelurahan) {
-      blocks.push('<div class="font-bold text-[10px] uppercase tracking-wider text-slate-400 pt-1">5 Kelurahan Fokus</div>');
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">5 Kelurahan Fokus</div>');
       Object.entries(CONFIG.kelurahanColors).forEach(([name, col]) => {
         blocks.push(
           '<div class="flex items-center gap-2">' +
@@ -901,7 +927,7 @@
             '33;border-color:' +
             col +
             '"></span>' +
-            '<span class="text-slate-700 font-medium">' +
+            '<span class="ios-text-primary font-medium">' +
             escapeHtml(name) +
             '</span>' +
             '</div>'
@@ -910,7 +936,7 @@
     }
 
     if (layerState.poi) {
-      blocks.push('<div class="font-bold text-[10px] uppercase tracking-wider text-slate-400 pt-1">Fasilitas Umum</div>');
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">Fasilitas Umum</div>');
       Object.entries(CONFIG.poiCategories).forEach(([kat, meta]) => {
         if (!activePoiCategories.has(kat)) return;
         blocks.push(
@@ -920,7 +946,7 @@
             '" class="w-4 h-4 shrink-0 object-contain" alt="' +
             escapeHtml(kat) +
             '" />' +
-            '<span class="text-slate-700">' +
+            '<span class="ios-text-primary">' +
             escapeHtml(kat) +
             '</span>' +
             '</div>'
@@ -931,23 +957,23 @@
     if (layerState.rth) {
       blocks.push(
         '<div class="flex items-center gap-2 pt-1">' +
-          '<span class="w-3.5 h-3.5 rounded bg-lime-500/45 border border-lime-800 shrink-0"></span>' +
-          '<span class="text-slate-700 font-medium">Ruang Terbuka Hijau</span>' +
+          '<span class="w-3.5 h-3.5 rounded bg-[#34C759]/45 border border-[#28A745] shrink-0"></span>' +
+          '<span class="ios-text-primary font-medium">Ruang Terbuka Hijau</span>' +
           '</div>'
       );
     }
 
     const activeRoads = Object.entries(layerState.roads).filter(([, on]) => on);
     if (activeRoads.length) {
-      blocks.push('<div class="font-bold text-[10px] uppercase tracking-wider text-slate-400 pt-1">Jaringan Jalan</div>');
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">Jaringan Jalan</div>');
       activeRoads.forEach(([kel]) => {
         const meta = CONFIG.roadLayers.find((r) => r.key === kel);
         blocks.push(
           '<div class="flex items-center gap-2">' +
             '<span class="w-4 h-0.5 rounded shrink-0" style="background:' +
-            (meta ? meta.color : '#d97706') +
+            (meta ? meta.color : '#FF9500') +
             '"></span>' +
-            '<span class="text-slate-700">Jalan ' +
+            '<span class="ios-text-primary">Jalan ' +
             escapeHtml(kel) +
             '</span>' +
             '</div>'
@@ -958,20 +984,20 @@
     if (layerState.buildings) {
       blocks.push(
         '<div class="flex items-center gap-2 pt-1">' +
-          '<span class="w-3.5 h-3.5 rounded bg-orange-400/60 border border-orange-700 shrink-0"></span>' +
-          '<span class="text-slate-700 font-medium">Tapak Bangunan</span>' +
+          '<span class="w-3.5 h-3.5 rounded bg-[#FF9500]/55 border border-[#c2410c] shrink-0"></span>' +
+          '<span class="ios-text-primary font-medium">Tapak Bangunan</span>' +
           '</div>'
       );
     }
 
     if (!blocks.length) {
-      blocks.push('<div class="text-slate-400 italic">Tidak ada layer aktif.</div>');
+      blocks.push('<div class="ios-text-tertiary italic">Tidak ada layer aktif.</div>');
     }
 
     container.innerHTML = blocks.join('');
   }
 
-  // Wire Layer Toggle Events
+  // Layer Switch Events
   document.getElementById('toggle-kecamatan').addEventListener('change', function (e) {
     layerState.kecamatan = e.target.checked;
     if (e.target.checked) kecamatanLayer.addTo(map);
@@ -1031,23 +1057,54 @@
   });
 
   // ------------------------------------------------------------------------
-  // 7. BASEMAP SWITCHER & KONTROL ZOOM / SIDEBAR / PRESENTASI / MODAL
+  // 7. iOS MAP MODE POPOVER, BASEMAP, SHEET, ZOOM, PRESENTASI, & MODAL
   // ------------------------------------------------------------------------
+  const basemapPopover = document.getElementById('basemap-popover');
+  const btnBasemapPopover = document.getElementById('btn-basemap-popover');
+
+  btnBasemapPopover.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const isNowHidden = basemapPopover.classList.toggle('is-hidden');
+    btnBasemapPopover.setAttribute('aria-expanded', String(!isNowHidden));
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#basemap-popover') && !e.target.closest('#btn-basemap-popover')) {
+      closeBasemapPopover();
+    }
+    if (!e.target.closest('#sidebar-panel')) {
+      document.getElementById('search-results').classList.add('hidden');
+    }
+  });
+
   document.querySelectorAll('.basemap-btn').forEach((btn) => {
     btn.addEventListener('click', function () {
       const targetKey = btn.dataset.basemap;
-      if (!basemaps[targetKey] || targetKey === activeBasemapKey) return;
+      if (!basemaps[targetKey] || targetKey === activeBasemapKey) {
+        closeBasemapPopover();
+        return;
+      }
 
       map.removeLayer(basemaps[activeBasemapKey]);
       basemaps[targetKey].addTo(map);
       activeBasemapKey = targetKey;
 
+      // Adaptasi otomatis iOS Dark Vibrancy saat Basemap Gelap dipilih
+      document.body.classList.toggle('ios-dark', targetKey === 'dark');
+      refreshBoundaryStyles();
+      updateLegend();
+
       document.querySelectorAll('.basemap-btn').forEach((b) => {
         const active = b.dataset.basemap === targetKey;
-        b.className = active
-          ? 'basemap-btn active flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-sm'
-          : 'basemap-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer bg-white/90 text-slate-700 border-slate-200 hover:border-emerald-400';
+        b.classList.toggle('active', active);
+        b.classList.toggle('border-2', active);
+        b.classList.toggle('border-[#007AFF]', active);
+        b.classList.toggle('bg-[#007AFF]/10', active);
+        b.classList.toggle('border', !active);
+        b.classList.toggle('border-black/10', !active);
       });
+
+      closeBasemapPopover();
     });
   });
 
@@ -1057,14 +1114,16 @@
     document.body.classList.toggle('sidebar-open', open);
   }
 
-  // On small mobile screens, collapse sidebar initially so map is clearly visible
-  if (window.innerWidth < 768) {
-    setSidebarOpen(false);
-  }
-
   document.getElementById('btn-toggle-sidebar').addEventListener('click', function () {
-    const isOpen = document.body.classList.contains('sidebar-open');
-    setSidebarOpen(!isOpen);
+    setSidebarOpen(false);
+  });
+
+  document.getElementById('btn-reopen-sheet').addEventListener('click', function () {
+    setSidebarOpen(true);
+  });
+
+  document.getElementById('btn-sheet-grabber').addEventListener('click', function () {
+    document.getElementById('sidebar-panel').classList.toggle('mobile-expanded');
   });
 
   document.getElementById('btn-zoom-in').addEventListener('click', () => map.zoomIn());
@@ -1073,7 +1132,7 @@
   document.getElementById('btn-reset-map').addEventListener('click', resetMapExtent);
   document.getElementById('btn-close-detail').addEventListener('click', function () {
     selectedKelurahanName = null;
-    refreshKelurahanStyles();
+    refreshBoundaryStyles();
     updateKelurahanNavActive();
     closeDetailPanel();
   });
@@ -1115,11 +1174,11 @@
     document.getElementById('modal-meta-grid').innerHTML = metaItems
       .map(
         (m) =>
-          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">' +
-          '<div class="text-[10px] font-semibold text-slate-400">' +
+          '<div class="ios-group p-3">' +
+          '<div class="text-[10.5px] font-medium ios-text-secondary">' +
           escapeHtml(m.label) +
           '</div>' +
-          '<div class="text-xs font-extrabold text-slate-900 mt-0.5">' +
+          '<div class="text-[13px] font-bold ios-text-primary mt-0.5">' +
           escapeHtml(m.val) +
           '</div>' +
           '</div>'
@@ -1133,28 +1192,28 @@
       .map((kel) => {
         const st = statsByKelurahan[kel];
         totalHa += st.luasHa;
-        const col = CONFIG.kelurahanColors[kel] || '#059669';
+        const col = CONFIG.kelurahanColors[kel] || '#34C759';
         return (
-          '<tr class="hover:bg-emerald-50/40">' +
-          '<td class="px-3 py-2 font-bold text-slate-800 flex items-center gap-2">' +
+          '<tr class="ios-row">' +
+          '<td class="px-3 py-2.5 font-semibold ios-text-primary flex items-center gap-2">' +
           '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' +
           col +
           '"></span>' +
           escapeHtml(kel) +
           '</td>' +
-          '<td class="px-3 py-2 text-right font-semibold">' +
+          '<td class="px-3 py-2.5 text-right font-semibold">' +
           formatNumberID(st.luasHa, 2) +
           '</td>' +
-          '<td class="px-3 py-2 text-right">' +
+          '<td class="px-3 py-2.5 text-right">' +
           st.poiCount +
           '</td>' +
-          '<td class="px-3 py-2 text-right">' +
+          '<td class="px-3 py-2.5 text-right">' +
           st.rthCount +
           '</td>' +
-          '<td class="px-3 py-2 text-right">' +
+          '<td class="px-3 py-2.5 text-right">' +
           formatNumberID(st.roadKm, 2) +
           '</td>' +
-          '<td class="px-3 py-2 text-right">' +
+          '<td class="px-3 py-2.5 text-right">' +
           formatNumberID(st.buildingCount, 0) +
           '</td>' +
           '</tr>'
@@ -1168,6 +1227,7 @@
 
   const profileModal = document.getElementById('profile-modal');
   document.getElementById('btn-open-profile').addEventListener('click', () => {
+    closeBasemapPopover();
     profileModal.classList.remove('hidden');
   });
   document.getElementById('btn-close-profile').addEventListener('click', () => {
@@ -1190,7 +1250,7 @@
       type: 'Kelurahan',
       title: kel,
       subtitle: 'Kelurahan • ' + formatNumberID(statsByKelurahan[kel].luasHa, 2) + ' Ha',
-      color: CONFIG.kelurahanColors[kel] || '#059669',
+      color: CONFIG.kelurahanColors[kel] || '#34C759',
       action: function () {
         focusKelurahan(kel);
       },
@@ -1200,7 +1260,7 @@
   poiMarkersByName.forEach((marker) => {
     const p = marker.featureProps || {};
     const kat = p.Kategori || 'Fasilitas';
-    const meta = CONFIG.poiCategories[kat] || { color: '#059669' };
+    const meta = CONFIG.poiCategories[kat] || { color: '#285c34' };
     searchIndex.push({
       type: kat,
       title: p.Nama || 'POI',
@@ -1244,7 +1304,7 @@
 
     if (!matches.length) {
       searchResults.innerHTML =
-        '<div class="px-3.5 py-3 text-xs text-slate-400">Tidak ditemukan hasil untuk "' +
+        '<div class="px-3.5 py-3 text-xs ios-text-secondary">Tidak ditemukan hasil untuk "' +
         escapeHtml(query) +
         '".</div>';
       searchResults.classList.remove('hidden');
@@ -1256,16 +1316,16 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className =
-        'w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/80 flex items-center gap-2.5 transition-colors cursor-pointer';
+        'ios-row w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 cursor-pointer';
       btn.innerHTML =
         '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' +
         item.color +
         '"></span>' +
         '<div class="min-w-0">' +
-        '<div class="text-xs font-bold text-slate-800 truncate">' +
+        '<div class="text-[12.5px] font-semibold ios-text-primary truncate">' +
         escapeHtml(item.title) +
         '</div>' +
-        '<div class="text-[10px] text-slate-500 truncate">' +
+        '<div class="text-[10.5px] ios-text-secondary truncate">' +
         escapeHtml(item.subtitle) +
         '</div>' +
         '</div>';
@@ -1288,11 +1348,6 @@
     searchInput.value = '';
     renderSearchDropdown('');
     searchInput.focus();
-  });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#map-quick-controls')) {
-      searchResults.classList.add('hidden');
-    }
   });
 
   // ------------------------------------------------------------------------

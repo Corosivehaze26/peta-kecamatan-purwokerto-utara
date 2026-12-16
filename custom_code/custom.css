@@ -200,6 +200,14 @@ body.ios-dark #map {
   transform: translateX(17px);
 }
 
+.ios-switch input:indeterminate + .ios-switch-track {
+  background-color: rgba(52, 199, 89, 0.55);
+}
+
+.ios-switch input:indeterminate + .ios-switch-track::before {
+  transform: translateX(8.5px);
+}
+
 .ios-switch input:focus-visible + .ios-switch-track {
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;

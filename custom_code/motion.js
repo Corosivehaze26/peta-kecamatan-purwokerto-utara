@@ -537,7 +537,7 @@
       panel,
       {
         x: isMobile ? 0 : 20,
-        y: isMobile ? -12 : 0,
+        y: isMobile ? 24 : 0,
         opacity: 0,
         willChange: 'transform, opacity',
       },

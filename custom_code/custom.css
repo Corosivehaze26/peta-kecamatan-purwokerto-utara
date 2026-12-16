@@ -119,6 +119,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   z-index: var(--z-map);
   background: #f2f2f7;
   touch-action: pan-x pan-y;
@@ -366,6 +367,11 @@ body.ios-dark .ios-switch-track {
 }
 
 /* Custom Sleek Scrollbar */
+.custom-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .custom-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -567,7 +573,7 @@ body.ios-dark .ios-switch-track {
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-radius: 26px 26px 0 0;
     border-bottom: none;
-    transform: translateY(calc(100% - 148px));
+    transform: translateY(calc(100% - 152px - env(safe-area-inset-bottom, 0px)));
   }
 
   #sidebar-panel.mobile-expanded {
@@ -610,11 +616,15 @@ body.ios-dark .ios-switch-track {
     max-width: calc(100vw - 76px);
   }
 
+  #search-results {
+    max-height: min(240px, max(108px, calc(74dvh - 164px)));
+  }
+
   #legend-panel {
     left: 12px;
     right: auto;
-    bottom: 160px;
-    max-width: calc(100vw - 80px);
+    bottom: calc(164px + env(safe-area-inset-bottom, 0px));
+    max-width: min(228px, calc(100vw - 80px));
   }
 
   #legend-content {
@@ -628,7 +638,7 @@ body.ios-dark .ios-switch-track {
   }
 
   body:not(.sidebar-open) #legend-panel {
-    bottom: 24px;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -971,8 +981,8 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
 
 .leaflet-popup-content {
   margin: 0;
-  min-width: 250px;
-  max-width: 300px;
+  min-width: min(240px, calc(100vw - 56px));
+  max-width: min(300px, calc(100vw - 44px));
   font-family: var(--ios-font);
 }
 

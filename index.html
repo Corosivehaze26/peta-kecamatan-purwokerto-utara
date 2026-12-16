@@ -20,7 +20,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Custom iOS Maps Stylesheet -->
-  <link rel="stylesheet" href="./custom_code/custom.css?v=20261216-ag3" />
+  <link rel="stylesheet" href="./custom_code/custom.css?v=20261216-ag5" />
 </head>
 <body class="sidebar-open select-none">
 
@@ -101,7 +101,7 @@
             type="text"
             autocomplete="off"
             placeholder="Cari kelurahan atau fasilitas..."
-            class="w-full bg-transparent text-[13px] font-medium ios-text-primary placeholder:text-[#8E8E93] focus:outline-none select-text"
+            class="w-full bg-transparent text-[16px] md:text-[13px] font-medium ios-text-primary placeholder:text-[#8E8E93] focus:outline-none select-text"
           />
           <button
             id="btn-clear-search"
@@ -451,9 +451,14 @@
     class="is-hidden fixed top-4 right-[74px] w-[328px] max-h-[calc(100vh-110px)] z-[485] ios-glass flex flex-col overflow-hidden"
   >
     <!-- Mobile Drag Grabber Handle -->
-    <div class="md:hidden w-full pt-2.5 pb-0.5 flex items-center justify-center shrink-0">
+    <button
+      id="btn-detail-grabber"
+      type="button"
+      aria-label="Tarik ke bawah atau ketuk untuk menutup detail kelurahan"
+      class="md:hidden w-full min-h-[44px] pt-2.5 pb-1 -mb-2 flex items-center justify-center cursor-pointer shrink-0"
+    >
       <span class="ios-grabber"></span>
-    </div>
+    </button>
 
     <div class="px-4 pt-4 pb-3 ios-hairline-b flex items-start justify-between gap-2">
       <div class="min-w-0">
@@ -615,22 +620,24 @@
           <h3 class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary mb-2">
             Rekapitulasi 5 Kelurahan Fokus WebGIS
           </h3>
-          <div class="ios-group overflow-x-auto">
-            <table class="w-full text-left border-collapse text-[11.5px]">
-              <thead class="ios-hairline-b ios-text-secondary font-semibold">
-                <tr>
-                  <th class="px-3 py-2.5">Kelurahan</th>
-                  <th class="px-3 py-2.5 text-right">Luas (Ha)</th>
-                  <th class="px-3 py-2.5 text-right">POI</th>
-                  <th class="px-3 py-2.5 text-right">RTH</th>
-                  <th class="px-3 py-2.5 text-right">Jalan (km)</th>
-                  <th class="px-3 py-2.5 text-right">Bangunan</th>
-                </tr>
-              </thead>
-              <tbody id="modal-kelurahan-table" class="divide-y divide-black/5 ios-text-primary">
-                <!-- Diisi otomatis -->
-              </tbody>
-            </table>
+          <div class="ios-group">
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full min-w-[500px] whitespace-nowrap text-left border-collapse text-[11.5px]">
+                <thead class="ios-hairline-b ios-text-secondary font-semibold">
+                  <tr>
+                    <th class="px-3 py-2.5">Kelurahan</th>
+                    <th class="px-3 py-2.5 text-right">Luas (Ha)</th>
+                    <th class="px-3 py-2.5 text-right">POI</th>
+                    <th class="px-3 py-2.5 text-right">RTH</th>
+                    <th class="px-3 py-2.5 text-right">Jalan (km)</th>
+                    <th class="px-3 py-2.5 text-right">Bangunan</th>
+                  </tr>
+                </thead>
+                <tbody id="modal-kelurahan-table" class="divide-y divide-black/5 ios-text-primary">
+                  <!-- Diisi otomatis -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -665,7 +672,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- WebGIS Application Logic -->
-  <script src="./custom_code/custom.js?v=20261216-ag4"></script>
-  <script src="./custom_code/motion.js?v=20261216-ag3"></script>
+  <script src="./custom_code/custom.js?v=20261216-ag5"></script>
+  <script src="./custom_code/motion.js?v=20261216-ag5"></script>
 </body>
 </html>

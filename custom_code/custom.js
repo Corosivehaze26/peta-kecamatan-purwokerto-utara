@@ -247,6 +247,15 @@
   let activeBasemapKey = 'explore';
   basemaps.explore.addTo(map);
 
+  function getPopupOptions() {
+    const isMobile = window.innerWidth < 768;
+    return {
+      maxWidth: isMobile ? Math.min(300, window.innerWidth - 44) : 300,
+      autoPanPaddingTopLeft: L.point(16, 24),
+      autoPanPaddingBottomRight: isMobile ? L.point(24, 176) : L.point(48, 36),
+    };
+  }
+
   // ------------------------------------------------------------------------
   // 4. LAYER OPERASIONAL (DEFAULT ON: HANYA BATAS KECAMATAN & 5 KELURAHAN)
   // ------------------------------------------------------------------------
@@ -310,7 +319,7 @@
         '<div class="flex justify-between"><span class="ios-text-secondary">Provinsi</span><strong>' + escapeHtml(p.WADMPR || 'Jawa Tengah') + '</strong></div>' +
         '<div class="flex justify-between"><span class="ios-text-secondary">Luas Wilayah</span><strong>' + formatNumberID(p.LUASWH, 2) + ' km²</strong></div>' +
         '</div>';
-      layer.bindPopup(popupHtml);
+      layer.bindPopup(popupHtml, getPopupOptions());
     },
   }).addTo(map);
 
@@ -564,7 +573,7 @@
         '</span></div>' +
         '</div>';
 
-      marker.bindPopup(popupHtml);
+      marker.bindPopup(popupHtml, getPopupOptions());
       marker.bindTooltip(escapeHtml(p.Nama || 'POI'), {
         direction: 'top',
         offset: [0, -14],
@@ -616,7 +625,7 @@
         '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
         '<div class="flex justify-between"><span class="ios-text-secondary">Luas</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m² (' + formatNumberID(p.Luas_Ha, 3) + ' Ha)</strong></div>' +
         '</div>';
-      layer.bindPopup(html);
+      layer.bindPopup(html, getPopupOptions());
       rthFeatureLayers.push({
         layer: layer,
         kelurahan: p.Kelurahan || '',
@@ -665,7 +674,7 @@
           '<div class="flex justify-between"><span class="ios-text-secondary">Lebar</span><strong>' + (p.LebarJalan ? escapeHtml(p.LebarJalan) + ' m' : '-') + '</strong></div>' +
           '<div class="flex justify-between"><span class="ios-text-secondary">Panjang</span><strong>' + formatNumberID(p.Panjang_m, 1) + ' m</strong></div>' +
           '</div>';
-        layer.bindPopup(html);
+        layer.bindPopup(html, getPopupOptions());
       },
     });
   });
@@ -734,7 +743,7 @@
             '<div class="flex justify-between"><span class="ios-text-secondary">Tipe</span><strong>' + escapeHtml(p.building || 'yes') + '</strong></div>' +
             '<div class="flex justify-between"><span class="ios-text-secondary">Luas Tapak</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m²</strong></div>' +
             '</div>';
-          layer.bindPopup(html);
+          layer.bindPopup(html, getPopupOptions());
         },
       });
       layerState.buildings = true;
@@ -1037,6 +1046,13 @@
   function closeDetailPanel() {
     document.getElementById('detail-panel').classList.add('is-hidden');
     syncMobileDetailState(false);
+  }
+
+  function dismissDetailPanel() {
+    selectedKelurahanName = null;
+    refreshBoundaryStyles();
+    updateKelurahanNavActive();
+    closeDetailPanel();
   }
 
   function zoomToKelurahanLayer(kelName, maxZ) {
@@ -1443,6 +1459,9 @@
       sidebar.classList.toggle('mobile-expanded', next);
     }
     document.body.classList.toggle('mobile-sheet-expanded', next);
+    if (next && window.AGMotion && typeof window.AGMotion.refreshScrollTriggers === 'function') {
+      setTimeout(() => window.AGMotion.refreshScrollTriggers(), 260);
+    }
   }
 
   function setSidebarOpen(open) {
@@ -1459,6 +1478,9 @@
   });
 
   document.getElementById('btn-reopen-sheet').addEventListener('click', function () {
+    if (window.innerWidth < 768 && document.body.classList.contains('mobile-detail-open')) {
+      dismissDetailPanel();
+    }
     setSidebarOpen(true);
   });
 
@@ -1518,12 +1540,60 @@
   document.getElementById('btn-zoom-out').addEventListener('click', () => map.zoomOut(1, { animate: !prefersReducedMotion() }));
   document.getElementById('btn-home-extent').addEventListener('click', resetMapExtent);
   document.getElementById('btn-reset-map').addEventListener('click', resetMapExtent);
-  document.getElementById('btn-close-detail').addEventListener('click', function () {
-    selectedKelurahanName = null;
-    refreshBoundaryStyles();
-    updateKelurahanNavActive();
-    closeDetailPanel();
-  });
+  document.getElementById('btn-close-detail').addEventListener('click', dismissDetailPanel);
+
+  const btnDetailGrabber = document.getElementById('btn-detail-grabber');
+  if (btnDetailGrabber) {
+    btnDetailGrabber.addEventListener('click', dismissDetailPanel);
+  }
+
+  (function bindMobileDetailSwipe() {
+    const detailPanel = document.getElementById('detail-panel');
+    if (!detailPanel) return;
+    const targets = [
+      document.getElementById('btn-detail-grabber'),
+      detailPanel.querySelector('.ios-hairline-b'),
+    ].filter(Boolean);
+
+    let startY = null;
+    let startX = null;
+
+    targets.forEach((el) => {
+      el.addEventListener(
+        'touchstart',
+        function (e) {
+          if (window.innerWidth >= 768 || !e.touches || !e.touches.length) return;
+          startY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+        },
+        { passive: true }
+      );
+
+      el.addEventListener(
+        'touchend',
+        function (e) {
+          if (
+            startY === null ||
+            window.innerWidth >= 768 ||
+            !e.changedTouches ||
+            !e.changedTouches.length
+          ) {
+            startY = null;
+            startX = null;
+            return;
+          }
+          const dy = e.changedTouches[0].clientY - startY;
+          const dx = e.changedTouches[0].clientX - startX;
+          startY = null;
+          startX = null;
+          if (dy > 35 && Math.abs(dy) > Math.abs(dx)) {
+            dismissDetailPanel();
+          }
+        },
+        { passive: true }
+      );
+    });
+  })();
 
   function setLegendCollapsed(collapsed) {
     const content = document.getElementById('legend-content');

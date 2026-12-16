@@ -1,47 +1,102 @@
 /* ==========================================================================
-   WebGIS Kecamatan Purwokerto Utara — Apple Maps / iOS Maps Design System
-   Generated & Refined via ui_ux_pro_max Design Intelligence
+   WebGIS Kecamatan Purwokerto Utara — Apple Maps / Antigravity Design System
+   4-Tier Spatial Depth • Light & Dark Glassmorphism • Accessible Motion
    ========================================================================== */
 
 :root {
-  --ios-surface: rgba(249, 249, 251, 0.78);
-  --ios-surface-elevated: rgba(255, 255, 255, 0.90);
-  --ios-group-bg: rgba(255, 255, 255, 0.86);
+  /* 1. Warna Identitas 5 Kelurahan Fokus (Konsisten dengan Peta & Legenda) */
+  --kel-bancarkembar: #34C759;
+  --kel-grendeng: #FF9500;
+  --kel-karangwangkal: #AF52DE;
+  --kel-pabuaran: #FF2D55;
+  --kel-sumampir: #007AFF;
+
+  /* 2. Palet Permukaan & Teks Light Glass (Kontras >= 4.5:1 di Basemap Terang) */
+  --ios-surface: rgba(250, 250, 252, 0.86);
+  --ios-surface-elevated: rgba(255, 255, 255, 0.94);
+  --ios-group-bg: rgba(255, 255, 255, 0.90);
   --ios-field-bg: rgba(118, 118, 128, 0.12);
-  --ios-hover: rgba(120, 120, 128, 0.10);
-  --ios-hairline: rgba(60, 60, 67, 0.14);
-  --ios-border: rgba(255, 255, 255, 0.68);
+  --ios-hover: rgba(120, 120, 128, 0.11);
+  --ios-hairline: rgba(60, 60, 67, 0.16);
+  --ios-border: rgba(255, 255, 255, 0.78);
+
   --ios-text: #1c1c1e;
-  --ios-text-secondary: #6e6e73;
-  --ios-text-tertiary: #8e8e93;
+  --ios-text-secondary: #48484a;
+  --ios-text-tertiary: #5c5c60;
+
   --ios-blue: #007aff;
-  --ios-blue-soft: rgba(0, 122, 255, 0.12);
+  --ios-blue-text: #005ecb;
+  --ios-blue-soft: rgba(0, 122, 255, 0.13);
   --ios-green: #34c759;
-  --ios-shadow: 0 12px 38px rgba(0, 0, 0, 0.12), 0 2px 10px rgba(0, 0, 0, 0.05);
-  --ios-shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.10), 0 1px 4px rgba(0, 0, 0, 0.05);
+  --ios-green-text: #1a7f37;
+
+  /* 3. Tipografi & Radius */
+  --ios-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
   --ios-radius-sheet: 24px;
   --ios-radius-card: 16px;
-  --ios-blur: blur(28px) saturate(180%);
-  --ios-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --radius-sheet: 24px;
+  --radius-popover: 20px;
+  --radius-card: 16px;
+  --radius-control: 14px;
+  --radius-pill: 9999px;
+
+  /* 4. Durasi & Easing Tokens */
+  --dur-fast: 150ms;
+  --dur-normal: 240ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 5. Blur Tokens */
+  --blur-panel: 26px;
+  --blur-mobile: 12px;
+  --blur-pill: 12px;
+  --ios-blur: blur(var(--blur-panel)) saturate(180%);
+  --ios-blur-sm: blur(var(--blur-pill)) saturate(165%);
+
+  /* 6. 4 Tingkat Kedalaman (Z-Index & Bayangan Berlapis) */
+  /* Tingkat 1: Peta */
+  --z-map: 1;
+  /* Tingkat 2: Label / Marker / Legenda */
+  --z-markers: 400;
+  --z-legend: 460;
+  --shadow-tier-2: 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 4px rgba(0, 0, 0, 0.08);
+  /* Tingkat 3: Panel (.ios-glass / .ios-glass-sm) */
+  --z-sidebar: 480;
+  --z-detail: 485;
+  --z-controls: 490;
+  --ios-shadow: 0 14px 40px rgba(0, 0, 0, 0.13), 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --ios-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.11), 0 2px 6px rgba(0, 0, 0, 0.05);
+  /* Tingkat 4: Dialog / Modal / Popover */
+  --z-popover: 495;
+  --z-modal: 700;
+  --shadow-tier-4: 0 24px 56px rgba(0, 0, 0, 0.20), 0 8px 20px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
-/* iOS Dark Vibrancy Mode (Aktif otomatis saat Basemap Gelap dipilih) */
+/* iOS Dark Vibrancy Mode (Aktif saat Basemap Gelap MAUPUN Satelit dipilih) */
 body.ios-dark {
-  --ios-surface: rgba(28, 28, 30, 0.80);
-  --ios-surface-elevated: rgba(44, 44, 46, 0.90);
-  --ios-group-bg: rgba(44, 44, 46, 0.78);
-  --ios-field-bg: rgba(118, 118, 128, 0.24);
-  --ios-hover: rgba(255, 255, 255, 0.08);
-  --ios-hairline: rgba(255, 255, 255, 0.14);
-  --ios-border: rgba(255, 255, 255, 0.16);
+  --ios-surface: rgba(24, 24, 28, 0.88);
+  --ios-surface-elevated: rgba(34, 34, 38, 0.94);
+  --ios-group-bg: rgba(38, 38, 42, 0.86);
+  --ios-field-bg: rgba(118, 118, 128, 0.28);
+  --ios-hover: rgba(255, 255, 255, 0.10);
+  --ios-hairline: rgba(255, 255, 255, 0.16);
+  --ios-border: rgba(255, 255, 255, 0.18);
+
   --ios-text: #f5f5f7;
-  --ios-text-secondary: #aeaeb2;
-  --ios-text-tertiary: #8e8e93;
+  --ios-text-secondary: #c7c7cc;
+  --ios-text-tertiary: #aeaeb2;
+
   --ios-blue: #0a84ff;
-  --ios-blue-soft: rgba(10, 132, 255, 0.20);
+  --ios-blue-text: #5ac8fa;
+  --ios-blue-soft: rgba(10, 132, 255, 0.24);
   --ios-green: #30d158;
-  --ios-shadow: 0 16px 44px rgba(0, 0, 0, 0.45), 0 2px 12px rgba(0, 0, 0, 0.30);
-  --ios-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --ios-green-text: #30d158;
+
+  --shadow-tier-2: 0 6px 18px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.30);
+  --ios-shadow: 0 18px 46px rgba(0, 0, 0, 0.50), 0 4px 14px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --ios-shadow-sm: 0 10px 26px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-tier-4: 0 26px 60px rgba(0, 0, 0, 0.62), 0 10px 24px rgba(0, 0, 0, 0.42);
 }
 
 html,
@@ -58,20 +113,29 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Tingkat 1: Kanvas Peta (TANPA transform, perspective, atau rotasi 3D) */
 #map {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100vh;
-  z-index: 1;
+  z-index: var(--z-map);
   background: #f2f2f7;
+  touch-action: pan-x pan-y;
 }
 
 body.ios-dark #map {
   background: #1c1c1e;
 }
 
-/* Core Apple Frosted Glass Material */
+/* Transisi opacity halus untuk pane layer berat (hanya opacity, tanpa transform) */
+.leaflet-pane-rth-pane,
+.leaflet-pane-roads-pane,
+.leaflet-pane-buildings-pane {
+  transition: opacity var(--dur-normal) var(--ease-out);
+}
+
+/* Core Apple Frosted Glass Material (Tingkat 3) */
 .ios-glass {
   background: var(--ios-surface);
   backdrop-filter: var(--ios-blur);
@@ -79,7 +143,9 @@ body.ios-dark #map {
   border: 1px solid var(--ios-border);
   box-shadow: var(--ios-shadow);
   color: var(--ios-text);
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color var(--dur-normal) var(--ease-out),
+              border-color var(--dur-normal) var(--ease-out),
+              color var(--dur-normal) var(--ease-out);
 }
 
 .ios-glass-sm {
@@ -89,20 +155,53 @@ body.ios-dark #map {
   border: 1px solid var(--ios-border);
   box-shadow: var(--ios-shadow-sm);
   color: var(--ios-text);
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color var(--dur-normal) var(--ease-out),
+              border-color var(--dur-normal) var(--ease-out),
+              color var(--dur-normal) var(--ease-out);
 }
 
-/* Inset Grouped Cards (Ciri khas iOS Settings / Maps) */
+/* Tingkat 4 Elevasi untuk Dialog / Popover / Modal */
+#basemap-popover.ios-glass,
+#profile-modal > div.ios-glass {
+  box-shadow: var(--shadow-tier-4);
+}
+
+#sidebar-panel {
+  z-index: var(--z-sidebar);
+}
+
+#detail-panel {
+  z-index: var(--z-detail);
+}
+
+#ios-map-controls,
+#btn-reopen-sheet {
+  z-index: var(--z-controls);
+}
+
+#legend-panel {
+  z-index: var(--z-legend);
+}
+
+#basemap-popover {
+  z-index: var(--z-popover);
+}
+
+#profile-modal {
+  z-index: var(--z-modal);
+}
+
+/* Inset Grouped Cards */
 .ios-group {
   background: var(--ios-group-bg);
-  border-radius: var(--ios-radius-card);
+  border-radius: var(--radius-card);
   border: 1px solid var(--ios-hairline);
   overflow: hidden;
 }
 
 .ios-row {
   position: relative;
-  transition: background-color 0.16s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .ios-row:hover {
@@ -123,7 +222,7 @@ body.ios-dark #map {
   left: 14px;
 }
 
-/* Typography & Muted Colors mapped to tokens */
+/* Typography & Contrast Tokens */
 .ios-text-primary {
   color: var(--ios-text);
 }
@@ -137,12 +236,31 @@ body.ios-dark #map {
 }
 
 .ios-blue-text {
-  color: var(--ios-blue);
+  color: var(--ios-blue-text);
+}
+
+#stat-luas-5kel {
+  color: var(--ios-green-text);
+}
+
+#badge-kdcpum {
+  color: var(--ios-blue-text);
+  background-color: var(--ios-blue-soft);
+}
+
+#detail-panel .text-\[\#007AFF\],
+#profile-modal strong.text-\[\#007AFF\] {
+  color: var(--ios-blue-text);
 }
 
 .ios-field {
   background: var(--ios-field-bg);
   color: var(--ios-text);
+}
+
+.ios-field input::placeholder {
+  color: var(--ios-text-tertiary);
+  opacity: 1;
 }
 
 .ios-hairline-b {
@@ -153,14 +271,42 @@ body.ios-dark #map {
   border-top: 1px solid var(--ios-hairline);
 }
 
-/* Authentic iOS Pill Switch */
+/* Penyesuaian Utilitas Gelap pada Mode Dark & Satelit */
+body.ios-dark .divide-black\/10 > :not([hidden]) ~ :not([hidden]),
+body.ios-dark .divide-black\/5 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--ios-hairline);
+}
+
+body.ios-dark .border-black\/10 {
+  border-color: var(--ios-hairline);
+}
+
+body.ios-dark .hover\:bg-black\/5:hover,
+body.ios-dark #ios-map-controls button:hover,
+body.ios-dark #btn-toggle-legend:hover {
+  background-color: var(--ios-hover);
+}
+
+body.ios-dark #profile-modal code {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--ios-text);
+}
+
+body.ios-dark #btn-reopen-sheet .border-l {
+  border-color: var(--ios-hairline);
+}
+
+/* Authentic iOS Pill Switch (Area Sentuh 44x44px) */
 .ios-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 42px;
-  height: 25px;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -9px -2px;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .ios-switch input {
@@ -171,12 +317,18 @@ body.ios-dark #map {
 }
 
 .ios-switch-track {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background-color: rgba(120, 120, 128, 0.30);
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 25px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(120, 120, 128, 0.34);
   cursor: pointer;
-  transition: background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color var(--dur-normal) var(--ease-out);
+}
+
+body.ios-dark .ios-switch-track {
+  background-color: rgba(142, 142, 147, 0.42);
 }
 
 .ios-switch-track::before {
@@ -186,10 +338,10 @@ body.ios-dark #map {
   left: 2px;
   width: 21px;
   height: 21px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background-color: #ffffff;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), 0 1px 1px rgba(0, 0, 0, 0.08);
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform var(--dur-normal) var(--ease-spring);
 }
 
 .ios-switch input:checked + .ios-switch-track {
@@ -201,7 +353,7 @@ body.ios-dark #map {
 }
 
 .ios-switch input:indeterminate + .ios-switch-track {
-  background-color: rgba(52, 199, 89, 0.55);
+  background-color: rgba(52, 199, 89, 0.60);
 }
 
 .ios-switch input:indeterminate + .ios-switch-track::before {
@@ -210,7 +362,7 @@ body.ios-dark #map {
 
 .ios-switch input:focus-visible + .ios-switch-track {
   outline: 2px solid var(--ios-blue);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 /* Custom Sleek Scrollbar */
@@ -224,18 +376,149 @@ body.ios-dark #map {
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(142, 142, 147, 0.35);
-  border-radius: 9999px;
+  background: rgba(142, 142, 147, 0.38);
+  border-radius: var(--radius-pill);
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 142, 147, 0.6);
+  background: rgba(142, 142, 147, 0.62);
 }
 
-/* Left Floating Sheet (Desktop) / Bottom Sheet (Mobile) */
+/* ==========================================================================
+   3D Tilt Cards (Dikendalikan motion.js, Maks 6 deg, Mati di Mobile/Touch)
+   ========================================================================== */
+#sidebar-panel section[aria-labelledby="heading-stats"] .grid,
+.ag-tilt-grid {
+  perspective: 900px;
+}
+
+.ag-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .ag-tilt-card:hover {
+    border-color: rgba(0, 122, 255, 0.34);
+  }
+
+  body.ios-dark .ag-tilt-card:hover {
+    border-color: rgba(90, 200, 250, 0.42);
+  }
+}
+
+@media (max-width: 767px), (hover: none) {
+  #sidebar-panel section[aria-labelledby="heading-stats"] .grid,
+  .ag-tilt-grid {
+    perspective: none;
+  }
+
+  .ag-tilt-card {
+    transform: none !important;
+    transform-style: flat;
+  }
+}
+
+/* ==========================================================================
+   Daftar 5 Kelurahan (.kel-nav-item) — Lift & Sinkronisasi Peta Dua Arah
+   ========================================================================== */
+#kelurahan-nav-list {
+  overflow: visible;
+}
+
+.kel-nav-item {
+  min-height: 44px;
+  transition: transform var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+
+.kel-nav-item:first-child {
+  border-top-left-radius: calc(var(--radius-card) - 1px);
+  border-top-right-radius: calc(var(--radius-card) - 1px);
+}
+
+.kel-nav-item:last-child {
+  border-bottom-left-radius: calc(var(--radius-card) - 1px);
+  border-bottom-right-radius: calc(var(--radius-card) - 1px);
+}
+
+.kel-nav-item:hover,
+.kel-nav-item:focus-visible,
+.kel-nav-item.is-map-hovered {
+  transform: translateY(-2px);
+  background-color: var(--ios-blue-soft);
+  z-index: 2;
+}
+
+.kel-nav-item:hover .ios-text-primary,
+.kel-nav-item:focus-visible .ios-text-primary,
+.kel-nav-item.is-map-hovered .ios-text-primary {
+  color: var(--ios-blue-text);
+}
+
+/* ==========================================================================
+   Target Sentuh Minimum 44x44px untuk Seluruh Tombol Interaktif
+   ========================================================================== */
+#btn-reopen-sheet,
+#btn-toggle-sidebar,
+#btn-close-detail,
+#btn-close-profile,
+.detail-action-btn,
+#detail-show-poi-btn,
+#detail-show-roads-btn,
+#detail-show-rth-btn,
+#btn-toggle-legend,
+#btn-expand-roads,
+#ios-map-controls button,
+#basemap-popover .basemap-btn,
+.poi-chip,
+#search-results button,
+#roads-sublist label {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#btn-clear-search {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  background-color: transparent !important;
+  color: var(--ios-text-secondary) !important;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+#btn-clear-search:hover {
+  background-color: var(--ios-hover) !important;
+  color: var(--ios-text) !important;
+}
+
+#btn-clear-search svg {
+  width: 14px;
+  height: 14px;
+}
+
+#btn-reset-map {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 6px;
+  margin: -10px -6px;
+  border-radius: 10px;
+}
+
+/* ==========================================================================
+   Left Floating Sheet (Desktop) / Bottom Sheet (Mobile)
+   ========================================================================== */
 #sidebar-panel {
-  border-radius: var(--ios-radius-sheet);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  border-radius: var(--radius-sheet);
+  transition: transform var(--dur-slow) var(--ease-out),
+              opacity var(--dur-normal) var(--ease-out);
 }
 
 @media (min-width: 768px) {
@@ -254,39 +537,112 @@ body.ios-dark #map {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --ios-blur: blur(var(--blur-mobile)) saturate(160%);
+    --ios-blur-sm: blur(10px) saturate(150%);
+  }
+
+  #profile-modal {
+    align-items: flex-end;
+    padding: 0;
+    backdrop-filter: blur(var(--blur-mobile));
+    -webkit-backdrop-filter: blur(var(--blur-mobile));
+  }
+
+  #profile-modal > div {
+    border-radius: 26px 26px 0 0;
+    max-height: 86dvh;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   #sidebar-panel {
     left: 0;
     right: 0;
     bottom: 0;
     top: auto;
     width: 100%;
-    height: 76vh;
+    height: 74vh;
+    height: min(74dvh, calc(100dvh - 76px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-radius: 26px 26px 0 0;
     border-bottom: none;
-    transform: translateY(calc(100% - 178px));
+    transform: translateY(calc(100% - 148px));
   }
 
   #sidebar-panel.mobile-expanded {
     transform: translateY(0);
   }
 
-  #sidebar-panel.is-collapsed {
+  #sidebar-panel.is-collapsed,
+  body.mobile-detail-open #sidebar-panel {
     transform: translateY(calc(100% + 16px));
     opacity: 0;
     pointer-events: none;
   }
+
+  #btn-sheet-grabber {
+    min-width: 44px;
+    min-height: 44px;
+    padding-top: 8px;
+    padding-bottom: 10px;
+    margin-bottom: -12px;
+  }
+
+  #sidebar-panel > .ios-hairline-b {
+    padding-top: 4px;
+    padding-bottom: 12px;
+  }
+
+  #sidebar-panel > .ios-hairline-b > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 8px;
+  }
+
+  #ios-map-controls {
+    top: 12px;
+    right: 12px;
+    gap: 8px;
+  }
+
+  #btn-reopen-sheet {
+    top: 12px;
+    left: 12px;
+    max-width: calc(100vw - 76px);
+  }
+
+  #legend-panel {
+    left: 12px;
+    right: auto;
+    bottom: 160px;
+    max-width: calc(100vw - 80px);
+  }
+
+  #legend-content {
+    max-height: 132px;
+  }
+
+  body.mobile-detail-open #legend-panel,
+  body.mobile-sheet-expanded #legend-panel,
+  #detail-panel:not(.is-hidden) ~ #legend-panel {
+    display: none;
+  }
+
+  body:not(.sidebar-open) #legend-panel {
+    bottom: 24px;
+  }
 }
 
 .ios-grabber {
-  width: 36px;
+  width: 38px;
   height: 5px;
-  border-radius: 9999px;
-  background: rgba(142, 142, 147, 0.45);
+  border-radius: var(--radius-pill);
+  background: rgba(142, 142, 147, 0.52);
 }
 
 /* Floating Reopen Search Pill (saat sidebar ditutup) */
 #btn-reopen-sheet {
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  transition: transform var(--dur-normal) var(--ease-out),
+              opacity var(--dur-normal) var(--ease-out);
 }
 
 body.sidebar-open #btn-reopen-sheet {
@@ -297,8 +653,9 @@ body.sidebar-open #btn-reopen-sheet {
 
 /* Right iOS Place Card (Detail Kelurahan) */
 #detail-panel {
-  border-radius: var(--ios-radius-sheet);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  border-radius: var(--radius-sheet);
+  transition: transform var(--dur-slow) var(--ease-out),
+              opacity var(--dur-normal) var(--ease-out);
 }
 
 #detail-panel.is-hidden {
@@ -309,23 +666,157 @@ body.sidebar-open #btn-reopen-sheet {
 
 @media (max-width: 767px) {
   #detail-panel {
-    left: 12px;
-    right: 12px;
-    top: 12px;
-    width: auto;
-    max-height: 62vh;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    max-height: 52vh;
+    max-height: 52dvh;
+    border-radius: 26px 26px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 488;
   }
 
   #detail-panel.is-hidden {
-    transform: translateY(-20px) scale(0.97);
+    transform: translateY(calc(100% + 16px));
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
-/* iOS Map Mode Popover */
+/* ==========================================================================
+   Bar Aksi 3 Tombol Detail Kelurahan (.detail-action-btn) & Banner Filter POI
+   ========================================================================== */
+.detail-action-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 7px 6px;
+  border-radius: 13px;
+  border: 1px solid var(--ios-hairline);
+  background: var(--ios-field-bg);
+  color: var(--ios-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-action-btn:hover {
+    transform: translateY(-1px);
+    background: var(--ios-hover);
+  }
+}
+
+.detail-action-btn[aria-pressed="true"] {
+  color: #ffffff;
+}
+
+.detail-action-btn[data-action="poi"][aria-pressed="true"] {
+  background-color: #0066d6;
+  border-color: #0055b3;
+}
+
+.detail-action-btn[data-action="roads"][aria-pressed="true"] {
+  background-color: #b35400;
+  border-color: #944500;
+}
+
+.detail-action-btn[data-action="rth"][aria-pressed="true"] {
+  background-color: #1f7a36;
+  border-color: #165e29;
+}
+
+body.ios-dark .detail-action-btn[aria-pressed="true"] {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-action-btn[data-action="poi"][aria-pressed="true"]:hover {
+    background-color: #0058bd;
+  }
+
+  .detail-action-btn[data-action="roads"][aria-pressed="true"]:hover {
+    background-color: #9e4a00;
+  }
+
+  .detail-action-btn[data-action="rth"][aria-pressed="true"]:hover {
+    background-color: #19662d;
+  }
+}
+
+.detail-action-btn:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+}
+
+#poi-kel-filter-banner {
+  background-color: var(--ios-blue-soft);
+  border: 1px solid rgba(0, 122, 255, 0.25);
+  color: var(--ios-text);
+}
+
+body.ios-dark #poi-kel-filter-banner {
+  border-color: rgba(10, 132, 255, 0.38);
+}
+
+#poi-kel-filter-label {
+  color: var(--ios-text);
+  min-width: 0;
+}
+
+#btn-poi-show-all {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin: -4px -4px -4px 0;
+  border-radius: 8px;
+  color: var(--ios-blue-text);
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+#btn-poi-show-all:hover {
+  background-color: var(--ios-blue-soft);
+}
+
+#btn-poi-show-all:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   iOS Map Mode Popover & Isometric Cards (Datar saat Hover/Focus, Tabel Selalu Datar)
+   ========================================================================== */
 #basemap-popover {
-  border-radius: 20px;
+  border-radius: var(--radius-popover);
   transform-origin: top right;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  transition: transform var(--dur-normal) var(--ease-out),
+              opacity var(--dur-fast) var(--ease-out);
+}
+
+@media (max-width: 767px) {
+  #basemap-popover {
+    top: 12px;
+    right: 64px;
+    left: 12px;
+    width: auto;
+    max-width: 280px;
+    margin-left: auto;
+  }
 }
 
 #basemap-popover.is-hidden {
@@ -334,55 +825,106 @@ body.sidebar-open #btn-reopen-sheet {
   pointer-events: none;
 }
 
-/* Apple Maps Style District Pill Label */
-.leaflet-tooltip.kelurahan-label-pill {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #1c1c1e;
-  border: 1px solid rgba(60, 60, 67, 0.14);
-  border-radius: 9999px;
-  padding: 3px 11px;
-  font-family: var(--ios-font);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-  white-space: nowrap;
-  pointer-events: none;
+@media (hover: hover) and (pointer: fine) {
+  #basemap-switcher,
+  #modal-meta-grid {
+    perspective: 900px;
+  }
+
+  #basemap-popover .basemap-btn,
+  #modal-meta-grid .iso-card {
+    transform: rotateX(6deg) rotateY(-5deg);
+    transition: transform var(--dur-normal) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out),
+                background-color var(--dur-fast) var(--ease-out);
+  }
+
+  #basemap-popover .basemap-btn.active {
+    border-color: var(--ios-blue);
+    background-color: var(--ios-blue-soft);
+  }
+
+  #basemap-popover .basemap-btn:hover,
+  #basemap-popover .basemap-btn:focus-visible,
+  #modal-meta-grid .iso-card:hover,
+  #modal-meta-grid .iso-card:focus-visible {
+    transform: none;
+  }
 }
 
-body.ios-dark .leaflet-tooltip.kelurahan-label-pill {
-  background: rgba(28, 28, 30, 0.88);
-  color: #f5f5f7;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+/* Tabel Rekapitulasi Kelurahan Harus Selalu Datar */
+#modal-kelurahan-table,
+#modal-kelurahan-table tr,
+#modal-kelurahan-table th,
+#modal-kelurahan-table td {
+  transform: none !important;
+  perspective: none !important;
+}
+
+/* ==========================================================================
+   Map Labels, Tooltips, POI Markers, & Popups
+   (JANGAN menimpa transform pada .leaflet-tooltip atau .leaflet-marker-icon)
+   ========================================================================== */
+.leaflet-tooltip.kelurahan-label-pill {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
 }
 
 .leaflet-tooltip.kelurahan-label-pill::before {
   display: none;
 }
 
+.leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: var(--ios-blur-sm);
+  -webkit-backdrop-filter: var(--ios-blur-sm);
+  color: #1c1c1e;
+  border: 1px solid rgba(60, 60, 67, 0.18);
+  border-radius: var(--radius-pill);
+  padding: 3px 11px;
+  font-family: var(--ios-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: var(--shadow-tier-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
+  background: rgba(24, 24, 28, 0.90);
+  color: #f5f5f7;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
 /* Tooltip untuk POI */
 .leaflet-tooltip.webgis-tooltip {
-  background: rgba(28, 28, 30, 0.90);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(24, 24, 28, 0.92);
+  backdrop-filter: var(--ios-blur-sm);
+  -webkit-backdrop-filter: var(--ios-blur-sm);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   border-radius: 10px;
   padding: 5px 10px;
   font-family: var(--ios-font);
   font-size: 11.5px;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  box-shadow: var(--shadow-tier-2);
 }
 
 .leaflet-tooltip-top.webgis-tooltip::before {
-  border-top-color: rgba(28, 28, 30, 0.90);
+  border-top-color: rgba(24, 24, 28, 0.92);
 }
 
-/* Custom Circular SVG POI Marker (Sesuai SVG Asli QGIS — Tanpa Filter Pemutih) */
+/* Custom Circular SVG POI Marker (Sesuai SVG Asli QGIS — TANPA Filter Pemutih) */
 .poi-marker-wrap {
   background: transparent;
   border: none;
@@ -391,17 +933,16 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill {
 .poi-marker-circle {
   width: 28px;
   height: 28px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease;
+  transition: transform var(--dur-fast) var(--ease-spring);
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
 }
 
 .poi-marker-circle:hover {
-  transform: scale(1.2);
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.36));
+  transform: scale(1.18);
 }
 
 .poi-marker-img {
@@ -437,40 +978,90 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill {
 
 .leaflet-popup-close-button {
   color: #ffffff !important;
-  top: 10px !important;
-  right: 10px !important;
-  width: 24px !important;
-  height: 24px !important;
-  line-height: 22px !important;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.28) !important;
-  font-size: 15px !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 30px !important;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.36) !important;
+  font-size: 16px !important;
   text-align: center;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .leaflet-popup-close-button:hover {
-  background: rgba(0, 0, 0, 0.48) !important;
+  background: rgba(0, 0, 0, 0.58) !important;
 }
 
 /* Attribution Pill */
 .leaflet-bottom.leaflet-right .leaflet-control-attribution {
   background: var(--ios-surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: var(--ios-blur-sm);
+  -webkit-backdrop-filter: var(--ios-blur-sm);
   border-radius: 10px 0 0 0;
-  font-size: 10px;
-  padding: 2px 9px;
+  font-size: 10.5px;
+  padding: 3px 10px;
   color: var(--ios-text-secondary);
 }
 
-body.ios-dark .leaflet-bottom.leaflet-right .leaflet-control-attribution a {
-  color: #0a84ff;
+.leaflet-bottom.leaflet-right .leaflet-control-attribution a {
+  color: var(--ios-blue-text);
 }
 
-/* Focus Accessibility */
+/* ==========================================================================
+   Fallback Solid Jika backdrop-filter Tidak Didukung Browser
+   ========================================================================== */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --ios-surface: rgba(248, 248, 250, 0.97);
+    --ios-surface-elevated: #ffffff;
+    --ios-group-bg: #ffffff;
+    --ios-border: rgba(60, 60, 67, 0.22);
+  }
+
+  body.ios-dark {
+    --ios-surface: rgba(26, 26, 30, 0.97);
+    --ios-surface-elevated: #242428;
+    --ios-group-bg: #26262a;
+    --ios-border: rgba(255, 255, 255, 0.22);
+  }
+
+  .ios-glass,
+  .ios-glass-sm,
+  .leaflet-bottom.leaflet-right .leaflet-control-attribution {
+    background: var(--ios-surface);
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: var(--ios-surface-elevated);
+  }
+
+  .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
+    background: #ffffff;
+  }
+
+  body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
+    background: #1c1c1e;
+  }
+
+  .leaflet-tooltip.webgis-tooltip {
+    background: #1c1c1e;
+  }
+
+  #profile-modal {
+    background-color: rgba(15, 15, 20, 0.72);
+  }
+}
+
+/* ==========================================================================
+   Focus Accessibility (:focus-visible)
+   ========================================================================== */
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+a:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
 }
@@ -480,13 +1071,43 @@ body.is-fullscreen .presentation-hide {
   display: none;
 }
 
-/* Reduced Motion Respect (WCAG / ui_ux_pro_max) */
+/* ==========================================================================
+   Reduced Motion (Matikan Animasi, Transisi, Tilt, & Efek Isometrik)
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  #sidebar-panel section[aria-labelledby="heading-stats"] .grid,
+  .ag-tilt-grid,
+  #basemap-switcher,
+  #modal-meta-grid {
+    perspective: none !important;
+  }
+
+  .ag-tilt-card,
+  .ag-entrance,
+  .kel-nav-item,
+  .kel-nav-item:hover,
+  .kel-nav-item:focus-visible,
+  .kel-nav-item.is-map-hovered,
+  #basemap-popover .basemap-btn,
+  #basemap-popover .basemap-btn:hover,
+  #basemap-popover .basemap-btn:focus-visible,
+  #modal-meta-grid .iso-card,
+  #modal-meta-grid .iso-card:hover,
+  #modal-meta-grid .iso-card:focus-visible,
+  .poi-marker-circle,
+  .poi-marker-circle:hover,
+  .detail-action-btn,
+  .detail-action-btn:hover,
+  #btn-reopen-sheet:hover {
+    transform: none !important;
   }
 }
 
@@ -494,7 +1115,8 @@ body.is-fullscreen .presentation-hide {
 @media print {
   #sidebar-panel,
   #ios-map-controls,
-  #btn-reopen-sheet {
+  #btn-reopen-sheet,
+  #legend-panel {
     display: none !important;
   }
 }

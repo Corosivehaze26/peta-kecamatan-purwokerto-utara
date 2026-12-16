@@ -104,6 +104,27 @@
     });
   }
 
+  function prefersReducedMotion() {
+    return Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  function fadeInPane(paneName) {
+    const pane = map.getPane(paneName);
+    if (!pane) return;
+    if (prefersReducedMotion()) {
+      pane.style.transition = '';
+      pane.style.opacity = '1';
+      return;
+    }
+    pane.style.transition = 'none';
+    pane.style.opacity = '0';
+    void pane.offsetWidth;
+    pane.style.transition = 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+    pane.style.opacity = '1';
+  }
+
   // ------------------------------------------------------------------------
   // 2. DATA SOURCES & PRECOMPUTED SUMMARY
   // ------------------------------------------------------------------------
@@ -245,9 +266,21 @@
   };
 
   let selectedKelurahanName = null;
+  let selectedKelurahanHaloLayer = null;
+  let poiFilterKelurahan = null;
+  let rthFilterKelurahan = null;
   const kelurahanLayerByName = {};
+  const kelurahanNavByName = {};
   const poiMarkersByName = [];
   const activePoiCategories = new Set(Object.keys(CONFIG.poiCategories));
+
+  const KELURAHAN_LABEL_OFFSETS = {
+    Grendeng: [-20, -14],
+    Karangwangkal: [20, 14],
+    Bancarkembar: [0, 6],
+    Sumampir: [0, 0],
+    Pabuaran: [0, -4],
+  };
 
   function getKecamatanStyle() {
     const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
@@ -284,14 +317,86 @@
   function getKelurahanBaseStyle(feature) {
     const name = feature.properties.NAME_4;
     const color = CONFIG.kelurahanColors[name] || '#34C759';
+    const hasSelection = Boolean(selectedKelurahanName);
     const isSelected = selectedKelurahanName === name;
-    const isDark = activeBasemapKey === 'dark';
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+
+    if (hasSelection && !isSelected) {
+      return {
+        color: color,
+        weight: 1.5,
+        opacity: 0.45,
+        fillColor: color,
+        fillOpacity: 0.05,
+      };
+    }
+
     return {
       color: isSelected ? (isDark ? '#FFFFFF' : '#1C1C1E') : color,
-      weight: isSelected ? 3.2 : 2,
+      weight: isSelected ? 3.5 : 2,
+      opacity: 1,
       fillColor: color,
       fillOpacity: isSelected ? 0.34 : 0.16,
     };
+  }
+
+  function setKelurahanNavHovered(kelName, isHovered) {
+    const btn = kelurahanNavByName[kelName];
+    if (btn) {
+      btn.classList.toggle('is-map-hovered', Boolean(isHovered));
+    }
+  }
+
+  function highlightKelurahanPolygon(kelName) {
+    const layer = kelurahanLayerByName[kelName];
+    if (!layer) return;
+    if (selectedKelurahanName !== kelName) {
+      layer.setStyle({
+        weight: 3.5,
+        opacity: 1,
+        fillOpacity: 0.30,
+      });
+    }
+  }
+
+  function restoreKelurahanPolygonStyle(kelName) {
+    const layer = kelurahanLayerByName[kelName];
+    if (!layer) return;
+    layer.setStyle(getKelurahanBaseStyle(layer.feature));
+  }
+
+  function syncSelectedKelurahanHalo() {
+    if (selectedKelurahanHaloLayer) {
+      if (map.hasLayer(selectedKelurahanHaloLayer)) {
+        map.removeLayer(selectedKelurahanHaloLayer);
+      }
+      selectedKelurahanHaloLayer = null;
+    }
+
+    if (!selectedKelurahanName || !layerState.kelurahan || !map.hasLayer(kelurahanLayer)) {
+      return;
+    }
+
+    const selectedLayer = kelurahanLayerByName[selectedKelurahanName];
+    if (!selectedLayer || !selectedLayer.feature) return;
+
+    const haloColor = CONFIG.kelurahanColors[selectedKelurahanName] || '#34C759';
+    selectedKelurahanHaloLayer = L.geoJSON(selectedLayer.feature, {
+      pane: 'pane-kelurahan',
+      interactive: false,
+      style: function () {
+        return {
+          color: haloColor,
+          weight: 8,
+          opacity: 0.35,
+          fill: false,
+        };
+      },
+    }).addTo(map);
+
+    if (typeof selectedLayer.bringToFront === 'function') {
+      selectedLayer.bringToFront();
+    }
   }
 
   // Layer 2: Batas 5 Kelurahan (DEFAULT ON)
@@ -301,24 +406,26 @@
     onEachFeature: function (feature, layer) {
       const name = feature.properties.NAME_4 || 'Kelurahan';
       kelurahanLayerByName[name] = layer;
+      const labelOffset = KELURAHAN_LABEL_OFFSETS[name] || [0, 0];
 
-      layer.bindTooltip(escapeHtml(name), {
-        permanent: true,
-        direction: 'center',
-        className: 'kelurahan-label-pill',
-      });
+      layer.bindTooltip(
+        '<span class="kelurahan-label-inner">' + escapeHtml(name) + '</span>',
+        {
+          permanent: true,
+          direction: 'center',
+          offset: labelOffset,
+          className: 'kelurahan-label-pill',
+        }
+      );
 
       layer.on({
-        mouseover: function (e) {
-          if (selectedKelurahanName !== name) {
-            e.target.setStyle({
-              weight: 3,
-              fillOpacity: 0.28,
-            });
-          }
+        mouseover: function () {
+          highlightKelurahanPolygon(name);
+          setKelurahanNavHovered(name, true);
         },
-        mouseout: function (e) {
-          kelurahanLayer.resetStyle(e.target);
+        mouseout: function () {
+          restoreKelurahanPolygonStyle(name);
+          setKelurahanNavHovered(name, false);
         },
         click: function () {
           focusKelurahan(name);
@@ -332,37 +439,66 @@
     kelurahanLayer.eachLayer((layer) => {
       layer.setStyle(getKelurahanBaseStyle(layer.feature));
     });
+    if (buildingsLayer) {
+      buildingsLayer.setStyle(getBuildingStyle());
+    }
+    syncSelectedKelurahanHalo();
   }
 
   function resetMapExtent() {
     selectedKelurahanName = null;
+    poiFilterKelurahan = null;
+    rthFilterKelurahan = null;
+    rebuildVisiblePoiMarkers();
+    updatePoiKelFilterBanner();
+    rebuildVisibleRthLayers();
     refreshBoundaryStyles();
     closeDetailPanel();
     updateKelurahanNavActive();
+    updateLegend();
+    syncDetailActionButtons();
     const targetLayer = kecamatanLayer.getLayers().length ? kecamatanLayer : kelurahanLayer;
     const bounds = targetLayer.getBounds();
     if (bounds && bounds.isValid()) {
-      const desktopOpen = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768;
-      const paddingLeft = desktopOpen ? 388 : 36;
-      map.flyToBounds(bounds, {
-        paddingTopLeft: [paddingLeft, 36],
-        paddingBottomRight: [68, 36],
-        duration: 0.65,
-      });
+      const isMobile = window.innerWidth < 768;
+      const desktopOpen = document.body.classList.contains('sidebar-open') && !isMobile;
+      const boundsOpts = isMobile
+        ? {
+            paddingTopLeft: [16, 20],
+            paddingBottomRight: [64, 176],
+          }
+        : {
+            paddingTopLeft: [desktopOpen ? 388 : 36, 36],
+            paddingBottomRight: [68, 36],
+          };
+      if (prefersReducedMotion()) {
+        map.fitBounds(bounds, Object.assign({ animate: false }, boundsOpts));
+      } else {
+        map.flyToBounds(bounds, Object.assign({ duration: 0.65 }, boundsOpts));
+      }
     }
   }
 
   (function initBounds() {
     const targetLayer = kecamatanLayer.getLayers().length ? kecamatanLayer : kelurahanLayer;
     const bounds = targetLayer.getBounds();
+    const reduce = prefersReducedMotion();
     if (bounds && bounds.isValid()) {
-      const paddingLeft = window.innerWidth >= 768 ? 388 : 24;
-      map.fitBounds(bounds, {
-        paddingTopLeft: [paddingLeft, 36],
-        paddingBottomRight: [68, window.innerWidth >= 768 ? 36 : 190],
-      });
+      const isMobile = window.innerWidth < 768;
+      const boundsOpts = isMobile
+        ? {
+            paddingTopLeft: [16, 20],
+            paddingBottomRight: [64, 176],
+            animate: !reduce,
+          }
+        : {
+            paddingTopLeft: [388, 36],
+            paddingBottomRight: [68, 36],
+            animate: !reduce,
+          };
+      map.fitBounds(bounds, boundsOpts);
     } else {
-      map.setView([-7.405, 109.245], 14);
+      map.setView([-7.405, 109.245], 14, { animate: !reduce });
     }
   })();
 
@@ -444,7 +580,8 @@
     poiLayerGroup.clearLayers();
     poiMarkersByName.forEach((m) => {
       const kat = m.featureProps.Kategori || 'Lainnya';
-      if (activePoiCategories.has(kat)) {
+      const kel = m.featureProps && m.featureProps.Kelurahan;
+      if (activePoiCategories.has(kat) && (!poiFilterKelurahan || kel === poiFilterKelurahan)) {
         poiLayerGroup.addLayer(m);
       }
     });
@@ -452,7 +589,9 @@
   rebuildVisiblePoiMarkers();
 
   // Layer 4 (Opsional OFF): Ruang Terbuka Hijau
-  const rthLayer = L.geoJSON(rthData || { type: 'FeatureCollection', features: [] }, {
+  const rthLayerGroup = L.layerGroup();
+  const rthFeatureLayers = [];
+  L.geoJSON(rthData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-rth',
     renderer: canvasRenderer,
     style: function () {
@@ -478,8 +617,22 @@
         '<div class="flex justify-between"><span class="ios-text-secondary">Luas</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m² (' + formatNumberID(p.Luas_Ha, 3) + ' Ha)</strong></div>' +
         '</div>';
       layer.bindPopup(html);
+      rthFeatureLayers.push({
+        layer: layer,
+        kelurahan: p.Kelurahan || '',
+      });
     },
   });
+
+  function rebuildVisibleRthLayers() {
+    rthLayerGroup.clearLayers();
+    rthFeatureLayers.forEach((item) => {
+      if (!rthFilterKelurahan || item.kelurahan === rthFilterKelurahan) {
+        rthLayerGroup.addLayer(item.layer);
+      }
+    });
+  }
+  rebuildVisibleRthLayers();
 
   // Layer 5 (Opsional OFF): Jaringan Jalan per Kelurahan
   const roadLayerByKel = {};
@@ -521,6 +674,23 @@
   let buildingsLayer = null;
   let buildingsLoading = false;
 
+  function getBuildingStyle() {
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+    return isDark
+      ? {
+          color: '#CBD5E1',
+          weight: 0.7,
+          fillColor: '#94A3B8',
+          fillOpacity: 0.50,
+        }
+      : {
+          color: '#334155',
+          weight: 0.7,
+          fillColor: '#64748B',
+          fillOpacity: 0.52,
+        };
+  }
+
   function toggleBuildingsLayer(enable) {
     const loadingEl = document.getElementById('building-loading-indicator');
     const toggleEl = document.getElementById('toggle-buildings');
@@ -537,6 +707,7 @@
     if (buildingsLayer) {
       layerState.buildings = true;
       buildingsLayer.addTo(map);
+      fadeInPane('pane-buildings');
       updateLegend();
       return;
     }
@@ -549,19 +720,12 @@
       buildingsLayer = L.geoJSON(dataObj, {
         pane: 'pane-buildings',
         renderer: canvasRenderer,
-        style: function () {
-          return {
-            color: '#c2410c',
-            weight: 0.6,
-            fillColor: '#FF9500',
-            fillOpacity: 0.48,
-          };
-        },
+        style: getBuildingStyle,
         onEachFeature: function (feature, layer) {
           const p = feature.properties || {};
           const title = p.name || (p.building && p.building !== 'yes' ? 'Bangunan (' + p.building + ')' : 'Bangunan');
           const html =
-            '<div class="bg-[#FF6B00] text-white px-4 py-2.5">' +
+            '<div class="bg-[#334155] text-white px-4 py-2.5">' +
             '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Tapak Bangunan</div>' +
             '<div class="text-xs font-bold mt-0.5">' + escapeHtml(title) + '</div>' +
             '</div>' +
@@ -575,6 +739,7 @@
       });
       layerState.buildings = true;
       buildingsLayer.addTo(map);
+      fadeInPane('pane-buildings');
       buildingsLoading = false;
       loadingEl.classList.add('hidden');
       updateLegend();
@@ -641,6 +806,7 @@
   function renderKelurahanNav() {
     const container = document.getElementById('kelurahan-nav-list');
     container.innerHTML = '';
+    Object.keys(kelurahanNavByName).forEach((k) => delete kelurahanNavByName[k]);
 
     const sortedNames = Object.keys(statsByKelurahan).sort();
     sortedNames.forEach((name) => {
@@ -651,7 +817,7 @@
       btn.type = 'button';
       btn.dataset.kelurahan = name;
       btn.className =
-        'kel-nav-item ios-row w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left cursor-pointer group';
+        'kel-nav-item ios-row w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-left cursor-pointer group';
 
       btn.innerHTML =
         '<div class="flex items-center gap-2.5 min-w-0">' +
@@ -676,13 +842,27 @@
         '<i data-lucide="chevron-right" class="w-3.5 h-3.5 ios-text-tertiary"></i>' +
         '</div>';
 
+      btn.addEventListener('mouseenter', function () {
+        highlightKelurahanPolygon(name);
+      });
+      btn.addEventListener('mouseleave', function () {
+        restoreKelurahanPolygonStyle(name);
+      });
+      btn.addEventListener('focus', function () {
+        highlightKelurahanPolygon(name);
+      });
+      btn.addEventListener('blur', function () {
+        restoreKelurahanPolygonStyle(name);
+      });
+
       btn.addEventListener('click', function () {
         focusKelurahan(name);
         if (window.innerWidth < 768) {
-          document.getElementById('sidebar-panel').classList.remove('mobile-expanded');
+          setMobileSheetExpanded(false);
         }
       });
 
+      kelurahanNavByName[name] = btn;
       container.appendChild(btn);
     });
   }
@@ -700,7 +880,38 @@
     if (popover && !popover.classList.contains('is-hidden')) {
       popover.classList.add('is-hidden');
       btn.setAttribute('aria-expanded', 'false');
+      if (window.AGMotion && typeof window.AGMotion.onPopoverToggle === 'function') {
+        window.AGMotion.onPopoverToggle(false);
+      }
     }
+  }
+
+  function updatePoiKelFilterBanner() {
+    const banner = document.getElementById('poi-kel-filter-banner');
+    const label = document.getElementById('poi-kel-filter-label');
+    if (!banner || !label) return;
+    if (layerState.poi && poiFilterKelurahan) {
+      label.textContent = 'Filter: Kel. ' + poiFilterKelurahan;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+      label.textContent = '';
+    }
+  }
+
+  function syncDetailActionButtons(kelName) {
+    const targetKel = kelName || selectedKelurahanName;
+    const poiBtn = document.getElementById('detail-show-poi-btn');
+    const roadsBtn = document.getElementById('detail-show-roads-btn');
+    const rthBtn = document.getElementById('detail-show-rth-btn');
+
+    const poiActive = Boolean(targetKel && layerState.poi && poiFilterKelurahan === targetKel);
+    const roadsActive = Boolean(targetKel && layerState.roads[targetKel]);
+    const rthActive = Boolean(targetKel && layerState.rth && rthFilterKelurahan === targetKel);
+
+    if (poiBtn) poiBtn.setAttribute('aria-pressed', String(poiActive));
+    if (roadsBtn) roadsBtn.setAttribute('aria-pressed', String(roadsActive));
+    if (rthBtn) rthBtn.setAttribute('aria-pressed', String(rthActive));
   }
 
   function openDetailPanel(kelName) {
@@ -753,24 +964,79 @@
       breakdownBox.innerHTML = '';
     }
 
-    document.getElementById('detail-zoom-btn').onclick = function () {
-      zoomToKelurahanLayer(kelName, 16);
-    };
-
     document.getElementById('detail-show-poi-btn').onclick = function () {
       const togglePoi = document.getElementById('toggle-poi');
-      if (!togglePoi.checked) {
+      const filterBox = document.getElementById('poi-filter-box');
+      if (layerState.poi && poiFilterKelurahan === kelName) {
+        poiFilterKelurahan = null;
+        layerState.poi = false;
+        togglePoi.checked = false;
+        map.removeLayer(poiLayerGroup);
+        filterBox.classList.add('hidden');
+      } else {
+        poiFilterKelurahan = kelName;
+        layerState.poi = true;
         togglePoi.checked = true;
-        togglePoi.dispatchEvent(new Event('change'));
+        if (!map.hasLayer(poiLayerGroup)) {
+          poiLayerGroup.addTo(map);
+        }
+        filterBox.classList.remove('hidden');
       }
-      zoomToKelurahanLayer(kelName, 16);
+      rebuildVisiblePoiMarkers();
+      updatePoiKelFilterBanner();
+      updateLegend();
+      syncDetailActionButtons(kelName);
     };
 
+    document.getElementById('detail-show-roads-btn').onclick = function () {
+      const nextVisible = !layerState.roads[kelName];
+      setSingleRoadLayer(kelName, nextVisible);
+      const subCb = document.querySelector('.road-sub-toggle[data-kel="' + kelName + '"]');
+      if (subCb) subCb.checked = nextVisible;
+      syncMasterRoadCheckbox();
+      updateLegend();
+      syncDetailActionButtons(kelName);
+    };
+
+    document.getElementById('detail-show-rth-btn').onclick = function () {
+      const toggleRth = document.getElementById('toggle-rth');
+      if (layerState.rth && rthFilterKelurahan === kelName) {
+        rthFilterKelurahan = null;
+        layerState.rth = false;
+        toggleRth.checked = false;
+        map.removeLayer(rthLayerGroup);
+      } else {
+        const wasOff = !layerState.rth;
+        rthFilterKelurahan = kelName;
+        layerState.rth = true;
+        toggleRth.checked = true;
+        if (wasOff || !map.hasLayer(rthLayerGroup)) {
+          rthLayerGroup.addTo(map);
+          fadeInPane('pane-rth');
+        }
+      }
+      rebuildVisibleRthLayers();
+      updateLegend();
+      syncDetailActionButtons(kelName);
+    };
+
+    syncDetailActionButtons(kelName);
+
+    if (window.innerWidth < 768) {
+      setLegendCollapsed(true);
+      setMobileSheetExpanded(false);
+    }
+
+    syncMobileDetailState(true);
     panel.classList.remove('is-hidden');
+    if (window.AGMotion && typeof window.AGMotion.onDetailOpen === 'function') {
+      window.AGMotion.onDetailOpen();
+    }
   }
 
   function closeDetailPanel() {
     document.getElementById('detail-panel').classList.add('is-hidden');
+    syncMobileDetailState(false);
   }
 
   function zoomToKelurahanLayer(kelName, maxZ) {
@@ -780,24 +1046,44 @@
       document.getElementById('toggle-kelurahan').checked = true;
       layerState.kelurahan = true;
       kelurahanLayer.addTo(map);
+      refreshBoundaryStyles();
       updateLegend();
     }
-    const desktopOpen = document.body.classList.contains('sidebar-open') && window.innerWidth >= 768;
-    const paddingLeft = desktopOpen ? 388 : 40;
-    const paddingRight = window.innerWidth >= 768 ? 416 : 24;
-    map.flyToBounds(target.getBounds(), {
-      paddingTopLeft: [paddingLeft, 48],
-      paddingBottomRight: [paddingRight, 48],
-      maxZoom: maxZ || 16,
-      duration: 0.7,
-    });
+    const isMobile = window.innerWidth < 768;
+    const desktopOpen = document.body.classList.contains('sidebar-open') && !isMobile;
+    const boundsOpts = isMobile
+      ? {
+          paddingTopLeft: [20, 24],
+          paddingBottomRight: [64, Math.round(window.innerHeight * 0.54)],
+          maxZoom: maxZ || 16,
+        }
+      : {
+          paddingTopLeft: [desktopOpen ? 388 : 40, 48],
+          paddingBottomRight: [416, 48],
+          maxZoom: maxZ || 16,
+        };
+    if (prefersReducedMotion()) {
+      map.fitBounds(target.getBounds(), Object.assign({ animate: false }, boundsOpts));
+    } else {
+      map.flyToBounds(target.getBounds(), Object.assign({ duration: 0.7 }, boundsOpts));
+    }
   }
 
   function focusKelurahan(kelName) {
     selectedKelurahanName = kelName;
+    if (poiFilterKelurahan !== null) {
+      poiFilterKelurahan = kelName;
+      rebuildVisiblePoiMarkers();
+      updatePoiKelFilterBanner();
+    }
+    if (rthFilterKelurahan !== null) {
+      rthFilterKelurahan = kelName;
+      rebuildVisibleRthLayers();
+    }
     refreshBoundaryStyles();
     updateKelurahanNavActive();
     openDetailPanel(kelName);
+    updateLegend();
     zoomToKelurahanLayer(kelName, 16);
   }
 
@@ -813,8 +1099,8 @@
       btn.dataset.kat = kat;
       const applyStyle = (isActive) => {
         btn.className = isActive
-          ? 'poi-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer bg-[#007AFF] text-white shadow-sm'
-          : 'poi-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer ios-field ios-text-secondary';
+          ? 'poi-chip inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-3 py-2 rounded-full text-[11px] font-semibold transition-all cursor-pointer bg-[#007AFF] text-white shadow-sm'
+          : 'poi-chip inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-3 py-2 rounded-full text-[11px] font-semibold transition-all cursor-pointer ios-field ios-text-secondary';
       };
       applyStyle(activePoiCategories.has(kat));
       btn.innerHTML =
@@ -848,7 +1134,7 @@
       const st = statsByKelurahan[item.key] || { roadSegments: 0, roadKm: 0 };
       const label = document.createElement('label');
       label.className =
-        'flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-black/5 cursor-pointer';
+        'min-h-[44px] flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-black/5 cursor-pointer';
       label.innerHTML =
         '<span class="flex items-center gap-2 text-[11px] font-semibold ios-text-primary">' +
         '<span class="w-3 h-0.5 rounded" style="background:' +
@@ -868,6 +1154,7 @@
         setSingleRoadLayer(item.key, cb.checked);
         syncMasterRoadCheckbox();
         updateLegend();
+        syncDetailActionButtons();
       });
 
       sublist.appendChild(label);
@@ -875,11 +1162,15 @@
   }
 
   function setSingleRoadLayer(kelName, visible) {
+    const wasAnyRoadOn = Object.values(layerState.roads).some(Boolean);
     layerState.roads[kelName] = visible;
     const lyr = roadLayerByKel[kelName];
     if (!lyr) return;
     if (visible) {
       lyr.addTo(map);
+      if (!wasAnyRoadOn) {
+        fadeInPane('pane-roads');
+      }
     } else if (map.hasLayer(lyr)) {
       map.removeLayer(lyr);
     }
@@ -929,7 +1220,10 @@
     }
 
     if (layerState.poi) {
-      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">Fasilitas Umum</div>');
+      const poiHeading = poiFilterKelurahan
+        ? 'Fasilitas Umum (Kel. ' + escapeHtml(poiFilterKelurahan) + ')'
+        : 'Fasilitas Umum';
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">' + poiHeading + '</div>');
       Object.entries(CONFIG.poiCategories).forEach(([kat, meta]) => {
         if (!activePoiCategories.has(kat)) return;
         blocks.push(
@@ -948,10 +1242,13 @@
     }
 
     if (layerState.rth) {
+      const rthLabel = rthFilterKelurahan
+        ? 'RTH (Kel. ' + escapeHtml(rthFilterKelurahan) + ')'
+        : 'Ruang Terbuka Hijau';
       blocks.push(
         '<div class="flex items-center gap-2 pt-1">' +
           '<span class="w-3.5 h-3.5 rounded bg-[#34C759]/45 border border-[#28A745] shrink-0"></span>' +
-          '<span class="ios-text-primary font-medium">Ruang Terbuka Hijau</span>' +
+          '<span class="ios-text-primary font-medium">' + rthLabel + '</span>' +
           '</div>'
       );
     }
@@ -975,9 +1272,15 @@
     }
 
     if (layerState.buildings) {
+      const isDarkBuilding = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+      const buildingSwatchStyle = isDarkBuilding
+        ? 'background:rgba(148, 163, 184, 0.55);border-color:#CBD5E1;'
+        : 'background:rgba(100, 116, 139, 0.55);border-color:#334155;';
       blocks.push(
         '<div class="flex items-center gap-2 pt-1">' +
-          '<span class="w-3.5 h-3.5 rounded bg-[#FF9500]/55 border border-[#c2410c] shrink-0"></span>' +
+          '<span class="w-3.5 h-3.5 rounded border shrink-0" style="' +
+          buildingSwatchStyle +
+          '"></span>' +
           '<span class="ios-text-primary font-medium">Tapak Bangunan</span>' +
           '</div>'
       );
@@ -1000,13 +1303,20 @@
 
   document.getElementById('toggle-kelurahan').addEventListener('change', function (e) {
     layerState.kelurahan = e.target.checked;
-    if (e.target.checked) kelurahanLayer.addTo(map);
-    else map.removeLayer(kelurahanLayer);
+    if (e.target.checked) {
+      kelurahanLayer.addTo(map);
+      refreshBoundaryStyles();
+    } else {
+      map.removeLayer(kelurahanLayer);
+      syncSelectedKelurahanHalo();
+    }
     updateLegend();
   });
 
   document.getElementById('toggle-poi').addEventListener('change', function (e) {
     layerState.poi = e.target.checked;
+    poiFilterKelurahan = null;
+    rebuildVisiblePoiMarkers();
     const filterBox = document.getElementById('poi-filter-box');
     if (e.target.checked) {
       poiLayerGroup.addTo(map);
@@ -1015,14 +1325,31 @@
       map.removeLayer(poiLayerGroup);
       filterBox.classList.add('hidden');
     }
+    updatePoiKelFilterBanner();
     updateLegend();
+    syncDetailActionButtons();
+  });
+
+  document.getElementById('btn-poi-show-all').addEventListener('click', function () {
+    poiFilterKelurahan = null;
+    rebuildVisiblePoiMarkers();
+    updatePoiKelFilterBanner();
+    updateLegend();
+    syncDetailActionButtons();
   });
 
   document.getElementById('toggle-rth').addEventListener('change', function (e) {
     layerState.rth = e.target.checked;
-    if (e.target.checked) rthLayer.addTo(map);
-    else map.removeLayer(rthLayer);
+    rthFilterKelurahan = null;
+    rebuildVisibleRthLayers();
+    if (e.target.checked) {
+      rthLayerGroup.addTo(map);
+      fadeInPane('pane-rth');
+    } else {
+      map.removeLayer(rthLayerGroup);
+    }
     updateLegend();
+    syncDetailActionButtons();
   });
 
   document.getElementById('toggle-roads-all').addEventListener('change', function (e) {
@@ -1036,6 +1363,7 @@
       document.getElementById('icon-expand-roads').classList.add('rotate-90');
     }
     updateLegend();
+    syncDetailActionButtons();
   });
 
   document.getElementById('btn-expand-roads').addEventListener('click', function () {
@@ -1059,6 +1387,9 @@
     e.stopPropagation();
     const isNowHidden = basemapPopover.classList.toggle('is-hidden');
     btnBasemapPopover.setAttribute('aria-expanded', String(!isNowHidden));
+    if (window.AGMotion && typeof window.AGMotion.onPopoverToggle === 'function') {
+      window.AGMotion.onPopoverToggle(!isNowHidden);
+    }
   });
 
   document.addEventListener('click', function (e) {
@@ -1082,8 +1413,8 @@
       basemaps[targetKey].addTo(map);
       activeBasemapKey = targetKey;
 
-      // Adaptasi otomatis iOS Dark Vibrancy saat Basemap Gelap dipilih
-      document.body.classList.toggle('ios-dark', targetKey === 'dark');
+      // Adaptasi otomatis iOS Dark Vibrancy saat Basemap Gelap atau Satelit dipilih
+      document.body.classList.toggle('ios-dark', targetKey === 'dark' || targetKey === 'satellite');
       refreshBoundaryStyles();
       updateLegend();
 
@@ -1101,10 +1432,26 @@
     });
   });
 
+  function syncMobileDetailState(isOpen) {
+    document.body.classList.toggle('mobile-detail-open', Boolean(isOpen));
+  }
+
+  function setMobileSheetExpanded(expanded) {
+    const sidebar = document.getElementById('sidebar-panel');
+    const next = Boolean(expanded);
+    if (sidebar) {
+      sidebar.classList.toggle('mobile-expanded', next);
+    }
+    document.body.classList.toggle('mobile-sheet-expanded', next);
+  }
+
   function setSidebarOpen(open) {
     const sidebar = document.getElementById('sidebar-panel');
     sidebar.classList.toggle('is-collapsed', !open);
     document.body.classList.toggle('sidebar-open', open);
+    if (!open) {
+      setMobileSheetExpanded(false);
+    }
   }
 
   document.getElementById('btn-toggle-sidebar').addEventListener('click', function () {
@@ -1116,11 +1463,59 @@
   });
 
   document.getElementById('btn-sheet-grabber').addEventListener('click', function () {
-    document.getElementById('sidebar-panel').classList.toggle('mobile-expanded');
+    const sidebar = document.getElementById('sidebar-panel');
+    setMobileSheetExpanded(!sidebar.classList.contains('mobile-expanded'));
   });
 
-  document.getElementById('btn-zoom-in').addEventListener('click', () => map.zoomIn());
-  document.getElementById('btn-zoom-out').addEventListener('click', () => map.zoomOut());
+  (function bindMobileSheetSwipe() {
+    const sidebar = document.getElementById('sidebar-panel');
+    if (!sidebar) return;
+    const targets = [
+      document.getElementById('btn-sheet-grabber'),
+      sidebar.querySelector('.ios-hairline-b'),
+    ].filter(Boolean);
+
+    let startY = null;
+    let startX = null;
+
+    targets.forEach((el) => {
+      el.addEventListener(
+        'touchstart',
+        function (e) {
+          if (window.innerWidth >= 768 || !e.touches || !e.touches.length) return;
+          startY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+        },
+        { passive: true }
+      );
+
+      el.addEventListener(
+        'touchend',
+        function (e) {
+          if (
+            startY === null ||
+            window.innerWidth >= 768 ||
+            !e.changedTouches ||
+            !e.changedTouches.length
+          ) {
+            startY = null;
+            startX = null;
+            return;
+          }
+          const dy = e.changedTouches[0].clientY - startY;
+          const dx = e.changedTouches[0].clientX - startX;
+          startY = null;
+          startX = null;
+          if (Math.abs(dy) < 35 || Math.abs(dy) <= Math.abs(dx)) return;
+          setMobileSheetExpanded(dy < 0);
+        },
+        { passive: true }
+      );
+    });
+  })();
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => map.zoomIn(1, { animate: !prefersReducedMotion() }));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => map.zoomOut(1, { animate: !prefersReducedMotion() }));
   document.getElementById('btn-home-extent').addEventListener('click', resetMapExtent);
   document.getElementById('btn-reset-map').addEventListener('click', resetMapExtent);
   document.getElementById('btn-close-detail').addEventListener('click', function () {
@@ -1130,11 +1525,20 @@
     closeDetailPanel();
   });
 
-  document.getElementById('btn-toggle-legend').addEventListener('click', function () {
+  function setLegendCollapsed(collapsed) {
     const content = document.getElementById('legend-content');
     const chevron = document.getElementById('icon-legend-chevron');
-    const isHidden = content.classList.toggle('hidden');
-    chevron.classList.toggle('rotate-180', isHidden);
+    const btn = document.getElementById('btn-toggle-legend');
+    if (!content || !chevron) return;
+    content.classList.toggle('hidden', Boolean(collapsed));
+    chevron.classList.toggle('rotate-180', Boolean(collapsed));
+    if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+  }
+
+  document.getElementById('btn-toggle-legend').addEventListener('click', function () {
+    const content = document.getElementById('legend-content');
+    const willCollapse = !content.classList.contains('hidden');
+    setLegendCollapsed(willCollapse);
   });
 
   // Fullscreen Presentation Mode
@@ -1167,7 +1571,7 @@
     document.getElementById('modal-meta-grid').innerHTML = metaItems
       .map(
         (m) =>
-          '<div class="ios-group p-3">' +
+          '<div class="ios-group iso-card p-3">' +
           '<div class="text-[10.5px] font-medium ios-text-secondary">' +
           escapeHtml(m.label) +
           '</div>' +
@@ -1219,15 +1623,23 @@
   }
 
   const profileModal = document.getElementById('profile-modal');
+  function closeProfileModal() {
+    if (profileModal.classList.contains('hidden')) return;
+    profileModal.classList.add('hidden');
+    if (window.AGMotion && typeof window.AGMotion.onModalToggle === 'function') {
+      window.AGMotion.onModalToggle(false);
+    }
+  }
   document.getElementById('btn-open-profile').addEventListener('click', () => {
     closeBasemapPopover();
     profileModal.classList.remove('hidden');
+    if (window.AGMotion && typeof window.AGMotion.onModalToggle === 'function') {
+      window.AGMotion.onModalToggle(true);
+    }
   });
-  document.getElementById('btn-close-profile').addEventListener('click', () => {
-    profileModal.classList.add('hidden');
-  });
+  document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
   profileModal.addEventListener('click', (e) => {
-    if (e.target === profileModal) profileModal.classList.add('hidden');
+    if (e.target === profileModal) closeProfileModal();
   });
 
   // ------------------------------------------------------------------------
@@ -1264,6 +1676,12 @@
         if (!togglePoi.checked) {
           togglePoi.checked = true;
           togglePoi.dispatchEvent(new Event('change'));
+        } else if (poiFilterKelurahan !== null) {
+          poiFilterKelurahan = null;
+          rebuildVisiblePoiMarkers();
+          updatePoiKelFilterBanner();
+          updateLegend();
+          syncDetailActionButtons();
         }
         if (!activePoiCategories.has(kat)) {
           activePoiCategories.add(kat);
@@ -1271,8 +1689,13 @@
           rebuildVisiblePoiMarkers();
           updateLegend();
         }
-        map.flyTo(marker.getLatLng(), 17, { duration: 0.7 });
-        setTimeout(() => marker.openPopup(), 350);
+        if (prefersReducedMotion()) {
+          map.setView(marker.getLatLng(), 17, { animate: false });
+          marker.openPopup();
+        } else {
+          map.flyTo(marker.getLatLng(), 17, { duration: 0.7 });
+          setTimeout(() => marker.openPopup(), 350);
+        }
       },
     });
   });
@@ -1325,6 +1748,10 @@
 
       btn.addEventListener('click', function () {
         searchResults.classList.add('hidden');
+        if (window.innerWidth < 768) {
+          setMobileSheetExpanded(false);
+          searchInput.blur();
+        }
         item.action();
       });
 
@@ -1335,6 +1762,9 @@
 
   searchInput.addEventListener('input', (e) => renderSearchDropdown(e.target.value));
   searchInput.addEventListener('focus', () => {
+    if (window.innerWidth < 768) {
+      setMobileSheetExpanded(true);
+    }
     if (searchInput.value.trim()) renderSearchDropdown(searchInput.value);
   });
   clearSearchBtn.addEventListener('click', () => {
@@ -1352,8 +1782,14 @@
   renderRoadSubtoggles();
   populateProfileModal();
   updateLegend();
+  if (window.innerWidth < 768) {
+    setLegendCollapsed(true);
+  }
 
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
+
+  window.__webgisReady = true;
+  window.dispatchEvent(new CustomEvent('webgis:ready'));
 })();

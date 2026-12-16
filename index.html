@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#007AFF" />
   <meta name="description" content="WebGIS & Profil Wilayah Kecamatan Purwokerto Utara, Kabupaten Banyumas — Antarmuka Peta Bergaya iOS / Apple Maps." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23007AFF'/%3E%3Cpath d='M32 14c-7.7 0-14 6.3-14 14 0 10.5 14 22 14 22s14-11.5 14-22c0-7.7-6.3-14-14-14zm0 19a5 5 0 1 1 0-10 5 5 0 0 1 0 10z' fill='%23ffffff'/%3E%3C/svg%3E" />
@@ -20,7 +20,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Custom iOS Maps Stylesheet -->
-  <link rel="stylesheet" href="./custom_code/custom.css?v=20261216-ios3" />
+  <link rel="stylesheet" href="./custom_code/custom.css?v=20261216-ag3" />
 </head>
 <body class="sidebar-open select-none">
 
@@ -32,7 +32,7 @@
     id="btn-reopen-sheet"
     type="button"
     aria-label="Buka panel pencarian dan navigasi peta"
-    class="fixed top-4 left-4 z-[490] ios-glass-sm rounded-full px-4 py-2.5 flex items-center gap-2.5 cursor-pointer hover:scale-[1.02] transition-transform"
+    class="fixed top-4 left-4 z-[490] ios-glass-sm rounded-full min-w-[44px] min-h-[44px] px-4 py-2.5 flex items-center gap-2.5 cursor-pointer hover:scale-[1.02] transition-transform"
   >
     <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-[#34C759] to-[#007AFF] text-white flex items-center justify-center shadow-sm shrink-0">
       <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
@@ -54,7 +54,7 @@
       id="btn-sheet-grabber"
       type="button"
       aria-label="Tarik atau ketuk untuk memperluas panel"
-      class="md:hidden w-full pt-2.5 pb-1 flex items-center justify-center cursor-pointer shrink-0"
+      class="md:hidden w-full min-h-[44px] py-3 flex items-center justify-center cursor-pointer shrink-0"
     >
       <span class="ios-grabber"></span>
     </button>
@@ -86,9 +86,9 @@
           type="button"
           title="Sembunyikan Panel"
           aria-label="Sembunyikan panel navigasi"
-          class="w-7 h-7 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
+          class="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1.5 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
         >
-          <i data-lucide="x" class="w-3.5 h-3.5 ios-text-secondary"></i>
+          <i data-lucide="x" class="w-4 h-4 ios-text-secondary"></i>
         </button>
       </div>
 
@@ -107,9 +107,11 @@
             id="btn-clear-search"
             type="button"
             aria-label="Hapus pencarian"
-            class="hidden w-4 h-4 rounded-full bg-[#8E8E93] text-white flex items-center justify-center shrink-0 cursor-pointer"
+            class="hidden min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <i data-lucide="x" class="w-2.5 h-2.5"></i>
+            <span class="w-5 h-5 rounded-full bg-[#8E8E93] text-white flex items-center justify-center">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </span>
           </button>
         </div>
 
@@ -122,7 +124,7 @@
     </div>
 
     <!-- Scrollable Sheet Body -->
-    <div class="flex-1 overflow-y-auto custom-scroll px-4 py-3.5 space-y-4">
+    <div id="sidebar-scroll" class="flex-1 overflow-y-auto custom-scroll px-4 py-3.5 space-y-4">
 
       <!-- Ringkasan Statistik (iOS Bento Metrics) -->
       <section aria-labelledby="heading-stats">
@@ -134,22 +136,22 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <div class="ios-group p-2.5">
+          <div class="ios-group ag-tilt-card ag-entrance p-2.5">
             <div class="text-[10.5px] font-medium ios-text-secondary">Luas Kecamatan</div>
             <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-luas-kec">9,48 km²</div>
           </div>
 
-          <div class="ios-group p-2.5">
+          <div class="ios-group ag-tilt-card ag-entrance p-2.5">
             <div class="text-[10.5px] font-medium ios-text-secondary">Cakupan 5 Kel.</div>
             <div class="text-[15px] font-bold tracking-tight text-[#34C759] mt-0.5" id="stat-luas-5kel">640,88 Ha</div>
           </div>
 
-          <div class="ios-group p-2.5">
+          <div class="ios-group ag-tilt-card ag-entrance p-2.5">
             <div class="text-[10.5px] font-medium ios-text-secondary">Fasilitas &amp; POI</div>
             <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-jml-poi">92 Titik</div>
           </div>
 
-          <div class="ios-group p-2.5">
+          <div class="ios-group ag-tilt-card ag-entrance p-2.5">
             <div class="text-[10.5px] font-medium ios-text-secondary">Penduduk</div>
             <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-penduduk">50.955 Jiwa</div>
           </div>
@@ -161,7 +163,7 @@
       </section>
 
       <!-- Daftar 5 Kelurahan (iOS Inset Grouped List) -->
-      <section aria-labelledby="heading-nav-kel">
+      <section aria-labelledby="heading-nav-kel" class="ag-entrance">
         <div class="flex items-center justify-between px-1 mb-1.5">
           <h2 id="heading-nav-kel" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
             5 Kelurahan Fokus
@@ -169,7 +171,7 @@
           <button
             id="btn-reset-map"
             type="button"
-            class="text-[11.5px] font-semibold ios-blue-text hover:opacity-75 cursor-pointer"
+            class="min-w-[44px] min-h-[44px] -my-2 px-2 inline-flex items-center justify-end text-[11.5px] font-semibold ios-blue-text hover:opacity-75 cursor-pointer"
           >
             Reset Peta
           </button>
@@ -181,7 +183,7 @@
       </section>
 
       <!-- Kontrol Layer Peta (iOS Inset Grouped Switches) -->
-      <section aria-labelledby="heading-layers">
+      <section aria-labelledby="heading-layers" class="ag-entrance">
         <div class="flex items-center justify-between px-1 mb-1.5">
           <h2 id="heading-layers" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
             Lapisan Peta
@@ -243,6 +245,10 @@
             </label>
 
             <div id="poi-filter-box" class="hidden px-3 pb-2.5 pt-1 ios-hairline-t">
+              <div id="poi-kel-filter-banner" class="hidden mb-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[10px]">
+                <span id="poi-kel-filter-label" class="text-[11px] font-semibold"></span>
+                <button id="btn-poi-show-all" type="button" class="text-[11px] font-bold ios-blue-text min-h-[28px] px-1.5 cursor-pointer">Tampilkan Semua</button>
+              </div>
               <div class="text-[10px] font-semibold ios-text-secondary mb-1.5">Filter Kategori:</div>
               <div id="poi-category-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
@@ -271,7 +277,7 @@
               <button
                 id="btn-expand-roads"
                 type="button"
-                class="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+                class="flex-1 min-h-[44px] flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
               >
                 <span class="w-7 h-7 rounded-lg bg-[#FF9500]/15 flex items-center justify-center shrink-0">
                   <i data-lucide="route" class="w-3.5 h-3.5 text-[#FF9500]"></i>
@@ -299,8 +305,8 @@
           <div class="ios-row">
             <label class="flex items-center justify-between gap-2.5 px-3 py-2.5 cursor-pointer">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-[#FF3B30]/12 flex items-center justify-center shrink-0">
-                  <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#FF6B00]"></i>
+                <span class="w-7 h-7 rounded-lg bg-[#64748B]/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#475569]"></i>
                 </span>
                 <div class="min-w-0">
                   <div class="text-[12.5px] font-semibold ios-text-primary truncate">Bangunan (5 Kel.)</div>
@@ -350,7 +356,7 @@
         type="button"
         title="Mode Presentasi Layar Penuh"
         aria-label="Mode presentasi layar penuh"
-        class="h-11 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
+        class="hidden md:flex h-11 items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
       >
         <i data-lucide="maximize" class="w-[17px] h-[17px]"></i>
         <span id="fullscreen-label" class="sr-only">Presentasi</span>
@@ -375,7 +381,7 @@
         type="button"
         title="Perbesar Peta"
         aria-label="Perbesar peta"
-        class="h-10 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
+        class="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
       >
         <i data-lucide="plus" class="w-[18px] h-[18px]"></i>
       </button>
@@ -384,7 +390,7 @@
         type="button"
         title="Perkecil Peta"
         aria-label="Perkecil peta"
-        class="h-10 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
+        class="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
       >
         <i data-lucide="minus" class="w-[18px] h-[18px]"></i>
       </button>
@@ -444,6 +450,11 @@
     aria-label="Detail Informasi Kelurahan"
     class="is-hidden fixed top-4 right-[74px] w-[328px] max-h-[calc(100vh-110px)] z-[485] ios-glass flex flex-col overflow-hidden"
   >
+    <!-- Mobile Drag Grabber Handle -->
+    <div class="md:hidden w-full pt-2.5 pb-0.5 flex items-center justify-center shrink-0">
+      <span class="ios-grabber"></span>
+    </div>
+
     <div class="px-4 pt-4 pb-3 ios-hairline-b flex items-start justify-between gap-2">
       <div class="min-w-0">
         <div class="text-[11px] font-semibold uppercase tracking-wider text-[#007AFF]">Kelurahan Terpilih</div>
@@ -454,30 +465,47 @@
         id="btn-close-detail"
         type="button"
         aria-label="Tutup detail kelurahan"
-        class="w-7 h-7 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer"
+        class="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1.5 -mt-1 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer"
       >
-        <i data-lucide="x" class="w-3.5 h-3.5 ios-text-secondary"></i>
+        <i data-lucide="x" class="w-4 h-4 ios-text-secondary"></i>
       </button>
     </div>
 
     <div class="p-4 overflow-y-auto custom-scroll space-y-3.5 text-xs">
-      <!-- Primary iOS Pill Action Buttons -->
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          id="detail-zoom-btn"
-          type="button"
-          class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[12px] bg-[#007AFF] hover:bg-[#0066D6] text-white font-semibold text-[12.5px] shadow-sm transition-colors cursor-pointer"
-        >
-          <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
-          Zoom Wilayah
-        </button>
+      <!-- Primary 3-Button Kelurahan Layer Action Bar -->
+      <div class="grid grid-cols-3 gap-2">
         <button
           id="detail-show-poi-btn"
           type="button"
-          class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[12px] bg-[#007AFF]/12 hover:bg-[#007AFF]/20 text-[#007AFF] font-semibold text-[12.5px] transition-colors cursor-pointer"
+          data-action="poi"
+          aria-pressed="false"
+          aria-label="Tampilkan fasilitas umum kelurahan ini"
+          class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer"
         >
-          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-          Tampil Fasum
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span>Fasum</span>
+        </button>
+        <button
+          id="detail-show-roads-btn"
+          type="button"
+          data-action="roads"
+          aria-pressed="false"
+          aria-label="Tampilkan jaringan jalan kelurahan ini"
+          class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer"
+        >
+          <i data-lucide="route" class="w-4 h-4"></i>
+          <span>Jalan</span>
+        </button>
+        <button
+          id="detail-show-rth-btn"
+          type="button"
+          data-action="rth"
+          aria-pressed="false"
+          aria-label="Tampilkan ruang terbuka hijau kelurahan ini"
+          class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer"
+        >
+          <i data-lucide="trees" class="w-4 h-4"></i>
+          <span>RTH</span>
         </button>
       </div>
 
@@ -515,7 +543,7 @@
         </div>
         <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
           <span class="ios-text-secondary flex items-center gap-2">
-            <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#FF6B00]"></i> Bangunan Terpetakan
+            <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#475569]"></i> Bangunan Terpetakan
           </span>
           <span id="detail-building-count" class="font-bold ios-text-primary">-</span>
         </div>
@@ -532,7 +560,7 @@
       <button
         id="btn-toggle-legend"
         type="button"
-        class="w-full px-3.5 py-2 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-wider ios-text-secondary hover:bg-black/5 cursor-pointer"
+        class="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-wider ios-text-secondary hover:bg-black/5 cursor-pointer"
       >
         <span class="flex items-center gap-1.5">
           <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#007AFF]"></i>
@@ -553,7 +581,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-profile-title"
-    class="hidden fixed inset-0 z-[700] bg-black/40 backdrop-blur-md flex items-center justify-center p-4"
+    class="hidden fixed inset-0 z-[700] bg-black/40 backdrop-blur-md flex items-end md:items-center justify-center p-0 md:p-4"
   >
     <div class="ios-glass rounded-[24px] max-w-2xl w-full max-h-[88vh] overflow-hidden flex flex-col">
       <!-- Modal Header -->
@@ -571,14 +599,14 @@
           id="btn-close-profile"
           type="button"
           aria-label="Tutup modal profil"
-          class="w-7 h-7 rounded-full ios-field hover:opacity-80 flex items-center justify-center cursor-pointer"
+          class="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1.5 rounded-full ios-field hover:opacity-80 flex items-center justify-center cursor-pointer"
         >
           <i data-lucide="x" class="w-4 h-4 ios-text-secondary"></i>
         </button>
       </div>
 
       <!-- Modal Body -->
-      <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-xs">
+      <div id="profile-modal-scroll" class="p-5 overflow-y-auto custom-scroll space-y-4 text-xs">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="modal-meta-grid">
           <!-- Diisi otomatis oleh custom.js -->
         </div>
@@ -632,7 +660,12 @@
   <script src="./data/JaringanJalanKarangwangkal_8.js"></script>
   <script src="./data/JaringanJalanPabuaran_9.js"></script>
 
+  <!-- GSAP 3.12.5 + ScrollTrigger -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
   <!-- WebGIS Application Logic -->
-  <script src="./custom_code/custom.js?v=20261216-ios3"></script>
+  <script src="./custom_code/custom.js?v=20261216-ag4"></script>
+  <script src="./custom_code/motion.js?v=20261216-ag3"></script>
 </body>
 </html>

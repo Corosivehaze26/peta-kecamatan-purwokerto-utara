@@ -407,10 +407,6 @@
         icon: createPoiIcon(kategori),
       });
 
-      const gmapsUrl =
-        'https://www.google.com/maps/search/?api=1&query=' +
-        encodeURIComponent(latlng[0] + ',' + latlng[1]);
-
       const popupHtml =
         '<div style="background:' +
         meta.color +
@@ -423,16 +419,13 @@
         escapeHtml(p.Nama || 'Tanpa Nama') +
         '</div>' +
         '</div>' +
-        '<div class="p-3.5 text-xs space-y-2.5 ios-text-primary">' +
+        '<div class="p-3.5 text-xs space-y-2 ios-text-primary">' +
         '<div><span class="ios-text-secondary block text-[10px] font-semibold uppercase">Kelurahan</span><strong>' +
         escapeHtml(p.Kelurahan || '-') +
         '</strong></div>' +
         '<div><span class="ios-text-secondary block text-[10px] font-semibold uppercase">Alamat</span><span>' +
         escapeHtml(p.Alamat || 'Kecamatan Purwokerto Utara') +
         '</span></div>' +
-        '<a href="' +
-        gmapsUrl +
-        '" target="_blank" rel="noopener noreferrer" class="ios-popup-cta inline-flex items-center justify-center w-full py-2 px-3 rounded-[10px] bg-[#007AFF] hover:bg-[#0066D6] text-white font-semibold text-[11.5px] transition-colors">Buka di Google Maps</a>' +
         '</div>';
 
       marker.bindPopup(popupHtml);

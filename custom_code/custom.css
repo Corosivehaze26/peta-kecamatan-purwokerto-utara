@@ -453,11 +453,6 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill {
   background: rgba(0, 0, 0, 0.48) !important;
 }
 
-.leaflet-container a.ios-popup-cta {
-  color: #ffffff !important;
-  text-decoration: none;
-}
-
 /* Attribution Pill */
 .leaflet-bottom.leaflet-right .leaflet-control-attribution {
   background: var(--ios-surface);

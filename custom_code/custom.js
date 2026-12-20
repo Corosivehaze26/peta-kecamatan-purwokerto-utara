@@ -17,7 +17,6 @@
   const CONFIG = {
     pendudukKecamatan: 50955, // <-- Edit angka jumlah penduduk kecamatan di sini
     sumberPenduduk: 'BPS Kec. Purwokerto Utara',
-    cartoApiKey: 'cb1_5qqi_1_c460cd15f446667e726fb0ec',
     lazyBuildingsScript: './data/Bangunan5Kelurahan_10.js',
     buildingCountCache: {
       Bancarkembar: 3075,
@@ -26,13 +25,15 @@
       Pabuaran: 1655,
       Karangwangkal: 917,
     },
-    // Palet warna iOS System Colors untuk 5 Kelurahan Fokus
+    // Palet warna iOS System Colors untuk 7 Kelurahan Purwokerto Utara
     kelurahanColors: {
       Bancarkembar: '#34C759',  // iOS Green
+      Bobosan: '#00C7BE',       // iOS Teal
       Sumampir: '#007AFF',      // iOS Blue
       Grendeng: '#FF9500',      // iOS Orange
       Karangwangkal: '#AF52DE', // iOS Purple
       Pabuaran: '#FF2D55',      // iOS Pink
+      Purwanegara: '#5856D6',   // iOS Indigo
     },
     // Warna & Ikon SVG Asli QGIS (tanpa filter pemutih)
     poiCategories: {
@@ -192,7 +193,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 3. INISIALISASI PETA LEAFLET & BASEMAP (DEFAULT: CARTO VOYAGER / JELAJAHI)
+  // 3. INISIALISASI PETA LEAFLET & BASEMAP (DEFAULT: ESRI WORLD STREET MAP / JELAJAHI)
   // ------------------------------------------------------------------------
   const map = L.map('map', {
     zoomControl: false,
@@ -210,42 +211,59 @@
   map.createPane('pane-roads').style.zIndex = 425;
   map.createPane('pane-poi').style.zIndex = 450;
 
-  const cartoKeyParam = CONFIG.cartoApiKey
-    ? '?key=' + encodeURIComponent(CONFIG.cartoApiKey)
-    : '';
+  const esriAttribution = '&copy; Esri, HERE, Garmin, OpenStreetMap contributors';
 
   const basemaps = {
     explore: L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + cartoKeyParam,
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       {
-        subdomains: 'abcd',
+        maxNativeZoom: 19,
         maxZoom: 20,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        attribution: esriAttribution,
       }
     ),
     osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      maxNativeZoom: 19,
+      maxZoom: 20,
       attribution: '&copy; OpenStreetMap contributors',
     }),
     satellite: L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       {
-        maxZoom: 19,
+        maxNativeZoom: 19,
+        maxZoom: 20,
         attribution: '&copy; Esri World Imagery',
       }
     ),
-    dark: L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' + cartoKeyParam,
-      {
-        subdomains: 'abcd',
-        maxZoom: 20,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      }
-    ),
+    dark: L.layerGroup([
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxNativeZoom: 16,
+          maxZoom: 20,
+          attribution: esriAttribution,
+        }
+      ),
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxNativeZoom: 16,
+          maxZoom: 20,
+          attribution: esriAttribution,
+        }
+      ),
+    ]),
   };
 
   let activeBasemapKey = 'explore';
   basemaps.explore.addTo(map);
+
+  L.control.scale({
+    position: 'bottomleft',
+    imperial: false,
+    metric: true,
+    maxWidth: 120,
+  }).addTo(map);
 
   function getPopupOptions() {
     const isMobile = window.innerWidth < 768;
@@ -287,8 +305,10 @@
     Grendeng: [-20, -14],
     Karangwangkal: [20, 14],
     Bancarkembar: [0, 6],
+    Bobosan: [0, 0],
     Sumampir: [0, 0],
     Pabuaran: [0, -4],
+    Purwanegara: [0, 4],
   };
 
   function getKecamatanStyle() {
@@ -788,8 +808,6 @@
   // ------------------------------------------------------------------------
   function populateStatsCards() {
     const kecProps = (kecData && kecData.features[0] && kecData.features[0].properties) || {};
-    const totalHa = Object.values(statsByKelurahan).reduce((acc, s) => acc + s.luasHa, 0);
-    const totalKm2 = Object.values(statsByKelurahan).reduce((acc, s) => acc + s.luasKm2, 0);
     const totalPoi = poiData && poiData.features ? poiData.features.length : 0;
     const totalRth = rthData && rthData.features ? rthData.features.length : 0;
     const totalRthHa = rthData && rthData.features
@@ -800,8 +818,12 @@
 
     document.getElementById('badge-kdcpum').textContent = kecProps.KDCPUM || '33.02.27';
     document.getElementById('stat-luas-kec').textContent = formatNumberID(kecProps.LUASWH || 9.48, 2) + ' km²';
-    document.getElementById('stat-luas-5kel').textContent = formatNumberID(totalHa, 2) + ' Ha';
-    document.getElementById('stat-luas-5kel-km').textContent = formatNumberID(totalKm2, 2) + ' km² terpetakan';
+    document.getElementById('stat-luas-5kel').textContent = formatNumberID(totalRoadKm, 2) + ' km';
+    document.getElementById('stat-luas-5kel-km').textContent =
+      formatNumberID(totalRoadSeg, 0) +
+      ' ruas • ' +
+      formatNumberID(totalRthHa, 2) +
+      ' Ha RTH (5 kel.)';
     document.getElementById('stat-jml-kel').textContent = Object.keys(statsByKelurahan).length + ' Kelurahan';
     document.getElementById('stat-jml-poi').textContent = formatNumberID(totalPoi, 0) + ' Titik';
     document.getElementById('stat-penduduk').textContent = formatNumberID(CONFIG.pendudukKecamatan, 0) + ' Jiwa';
@@ -810,6 +832,16 @@
     document.getElementById('subtitle-poi-count').textContent = formatNumberID(totalPoi, 0) + ' Titik Fasilitas & POI';
     document.getElementById('subtitle-rth-count').textContent = formatNumberID(totalRth, 0) + ' Poligon (' + formatNumberID(totalRthHa, 2) + ' Ha)';
     document.getElementById('subtitle-roads-count').textContent = formatNumberID(totalRoadSeg, 0) + ' Ruas (' + formatNumberID(totalRoadKm, 2) + ' km)';
+  }
+
+  function hasThematicData(st) {
+    return Boolean(
+      st &&
+        (st.poiCount > 0 ||
+          st.rthCount > 0 ||
+          st.roadSegments > 0 ||
+          st.buildingCount > 0)
+    );
   }
 
   function renderKelurahanNav() {
@@ -838,10 +870,13 @@
         escapeHtml(name) +
         '</div>' +
         '<div class="text-[10.5px] ios-text-secondary">' +
-        st.poiCount +
-        ' POI &bull; ' +
-        formatNumberID(st.roadKm, 1) +
-        ' km jalan</div>' +
+        (hasThematicData(st)
+          ? st.poiCount +
+            ' POI &bull; ' +
+            formatNumberID(st.roadKm, 1) +
+            ' km jalan'
+          : 'Batas administrasi') +
+        '</div>' +
         '</div>' +
         '</div>' +
         '<div class="flex items-center gap-1.5 shrink-0">' +
@@ -935,19 +970,33 @@
     document.getElementById('detail-subtitle').textContent =
       'Kec. ' + (props.NAME_3 || 'Purwokerto Utara') + ' • Kab. ' + (props.NAME_2 || 'Banyumas');
 
+    const hasData = hasThematicData(st);
     document.getElementById('detail-luas-ha').textContent = formatNumberID(st.luasHa, 2) + ' Ha';
     document.getElementById('detail-luas-km2').textContent = formatNumberID(st.luasKm2, 2) + ' km²';
-    document.getElementById('detail-poi-count').textContent = st.poiCount + ' Titik';
-    document.getElementById('detail-rth-count').textContent =
-      st.rthCount + ' Area (' + formatNumberID(st.rthHa, 2) + ' Ha)';
-    document.getElementById('detail-road-stats').textContent =
-      st.roadSegments + ' Ruas (' + formatNumberID(st.roadKm, 2) + ' km)';
-    document.getElementById('detail-building-count').textContent =
-      formatNumberID(st.buildingCount, 0) + ' Unit';
+    document.getElementById('detail-poi-count').textContent = hasData ? st.poiCount + ' Titik' : 'Belum dipetakan';
+    document.getElementById('detail-rth-count').textContent = hasData
+      ? st.rthCount + ' Area (' + formatNumberID(st.rthHa, 2) + ' Ha)'
+      : 'Belum dipetakan';
+    document.getElementById('detail-road-stats').textContent = hasData
+      ? st.roadSegments + ' Ruas (' + formatNumberID(st.roadKm, 2) + ' km)'
+      : 'Belum dipetakan';
+    document.getElementById('detail-building-count').textContent = hasData
+      ? formatNumberID(st.buildingCount, 0) + ' Unit'
+      : 'Belum dipetakan';
+
+    ['detail-show-poi-btn', 'detail-show-roads-btn', 'detail-show-rth-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.disabled = !hasData;
+    });
 
     const breakdownBox = document.getElementById('detail-poi-breakdown');
     const cats = Object.entries(st.poiByCategory);
-    if (cats.length) {
+    if (!hasData) {
+      breakdownBox.innerHTML =
+        '<div class="rounded-[12px] ios-field px-3 py-2.5 text-[11px] ios-text-secondary leading-relaxed">' +
+        'Data tematik (Fasum, Jalan, RTH, Bangunan) saat ini baru tersedia untuk 5 kelurahan; wilayah ini menampilkan batas administrasi resmi.' +
+        '</div>';
+    } else if (cats.length) {
       breakdownBox.innerHTML =
         '<div class="text-[10.5px] font-semibold uppercase tracking-wider ios-text-secondary px-0.5">Fasilitas di ' +
         escapeHtml(kelName) +
@@ -1087,14 +1136,23 @@
 
   function focusKelurahan(kelName) {
     selectedKelurahanName = kelName;
-    if (poiFilterKelurahan !== null) {
-      poiFilterKelurahan = kelName;
+    if (!hasThematicData(statsByKelurahan[kelName])) {
+      poiFilterKelurahan = null;
+      rthFilterKelurahan = null;
       rebuildVisiblePoiMarkers();
       updatePoiKelFilterBanner();
-    }
-    if (rthFilterKelurahan !== null) {
-      rthFilterKelurahan = kelName;
       rebuildVisibleRthLayers();
+      syncDetailActionButtons();
+    } else {
+      if (poiFilterKelurahan !== null) {
+        poiFilterKelurahan = kelName;
+        rebuildVisiblePoiMarkers();
+        updatePoiKelFilterBanner();
+      }
+      if (rthFilterKelurahan !== null) {
+        rthFilterKelurahan = kelName;
+        rebuildVisibleRthLayers();
+      }
     }
     refreshBoundaryStyles();
     updateKelurahanNavActive();
@@ -1218,7 +1276,7 @@
     }
 
     if (layerState.kelurahan) {
-      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">5 Kelurahan Fokus</div>');
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">7 Kelurahan (Purwokerto Utara)</div>');
       Object.entries(CONFIG.kelurahanColors).forEach(([name, col]) => {
         blocks.push(
           '<div class="flex items-center gap-2">' +
@@ -1623,8 +1681,228 @@
   document.addEventListener('fullscreenchange', function () {
     const isFs = Boolean(document.fullscreenElement);
     document.body.classList.toggle('is-fullscreen', isFs);
-    document.getElementById('fullscreen-label').textContent = isFs ? 'Keluar' : 'Presentasi';
+    const labelEl = document.getElementById('fullscreen-label');
+    if (labelEl) {
+      labelEl.textContent = isFs ? 'Keluar' : 'Presentasi';
+    }
+    const btnFs = document.getElementById('btn-fullscreen');
+    if (btnFs) {
+      btnFs.title = isFs ? 'Keluar dari Layar Penuh' : 'Mode Presentasi Layar Penuh';
+      btnFs.setAttribute(
+        'aria-label',
+        isFs ? 'Keluar dari layar penuh' : 'Mode presentasi layar penuh'
+      );
+      const existingIcon = btnFs.querySelector('#icon-fullscreen, svg, i[data-lucide]');
+      const iconEl = document.createElement('i');
+      iconEl.id = 'icon-fullscreen';
+      iconEl.setAttribute('data-lucide', isFs ? 'minimize' : 'maximize');
+      iconEl.className = 'w-[17px] h-[17px]';
+      if (existingIcon) {
+        existingIcon.replaceWith(iconEl);
+      } else {
+        btnFs.prepend(iconEl);
+      }
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
   });
+
+  // Non-blocking iOS Toast Helper
+  let toastTimer = null;
+  function showToast(message, durationMs) {
+    const toastEl = document.getElementById('ios-toast');
+    if (!toastEl) return;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    toastEl.textContent = message;
+    toastEl.classList.remove('is-hidden');
+    const ms = typeof durationMs === 'number' && durationMs > 0 ? durationMs : 3600;
+    toastTimer = setTimeout(function () {
+      toastEl.classList.add('is-hidden');
+      toastTimer = null;
+    }, ms);
+  }
+
+  // Deteksi Kelurahan (Point-in-Polygon) & Geolocation (#btn-locate-me)
+  function isPointInRing(lng, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const yi = ring[i][1];
+      const xj = ring[j][0];
+      const yj = ring[j][1];
+      const intersect =
+        yi > lat !== yj > lat &&
+        lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function isPointInPolygonCoords(lng, lat, polyCoords) {
+    if (!polyCoords || !polyCoords.length) return false;
+    if (!isPointInRing(lng, lat, polyCoords[0])) return false;
+    for (let i = 1; i < polyCoords.length; i++) {
+      if (isPointInRing(lng, lat, polyCoords[i])) return false;
+    }
+    return true;
+  }
+
+  function findKelurahanAtLatLng(lat, lng) {
+    if (!kelData || !Array.isArray(kelData.features)) return null;
+    for (let i = 0; i < kelData.features.length; i++) {
+      const f = kelData.features[i];
+      const geom = f && f.geometry;
+      if (!geom || !geom.coordinates) continue;
+      if (geom.type === 'Polygon') {
+        if (isPointInPolygonCoords(lng, lat, geom.coordinates)) {
+          return (f.properties && f.properties.NAME_4) || null;
+        }
+      } else if (geom.type === 'MultiPolygon') {
+        for (let p = 0; p < geom.coordinates.length; p++) {
+          if (isPointInPolygonCoords(lng, lat, geom.coordinates[p])) {
+            return (f.properties && f.properties.NAME_4) || null;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  let userLocationMarker = null;
+  let userAccuracyCircle = null;
+  let isLocatingUser = false;
+
+  function createUserLocationIcon() {
+    return L.divIcon({
+      className: 'ios-user-location-wrap',
+      html:
+        '<span class="ios-user-location-pulse"></span>' +
+        '<span class="ios-user-location-dot"></span>',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+      popupAnchor: [0, -12],
+    });
+  }
+
+  const btnLocateMe = document.getElementById('btn-locate-me');
+  if (btnLocateMe) {
+    btnLocateMe.addEventListener('click', function () {
+      if (!('geolocation' in navigator) || !navigator.geolocation) {
+        showToast('Browser tidak mendukung geolokasi.');
+        return;
+      }
+      if (isLocatingUser) return;
+      isLocatingUser = true;
+      btnLocateMe.classList.add('is-locating');
+      btnLocateMe.setAttribute('aria-busy', 'true');
+      showToast('Mencari lokasi Anda...', 2500);
+
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          isLocatingUser = false;
+          btnLocateMe.classList.remove('is-locating');
+          btnLocateMe.removeAttribute('aria-busy');
+          btnLocateMe.classList.add('is-active');
+
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          const accuracy = Number(position.coords.accuracy || 0);
+          const visualRadius = Math.max(10, Math.min(accuracy || 25, 1500));
+          const latlng = [lat, lng];
+
+          const detectedKel = findKelurahanAtLatLng(lat, lng);
+          const popupTitle = detectedKel
+            ? 'Lokasi Anda • Kel. ' + detectedKel
+            : 'Lokasi Anda Saat Ini';
+          const popupHtml =
+            '<div class="bg-[#007AFF] text-white px-4 py-3">' +
+            '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Geolokasi Perangkat</div>' +
+            '<div class="text-sm font-bold mt-0.5">' + escapeHtml(popupTitle) + '</div>' +
+            '</div>' +
+            '<div class="p-3.5 text-xs space-y-1.5 ios-text-primary">' +
+            '<div class="flex justify-between gap-3"><span class="ios-text-secondary">Koordinat</span><strong>' +
+            lat.toFixed(5) + ', ' + lng.toFixed(5) +
+            '</strong></div>' +
+            '<div class="flex justify-between gap-3"><span class="ios-text-secondary">Akurasi</span><strong>&plusmn;' +
+            formatNumberID(Math.round(accuracy), 0) + ' m</strong></div>' +
+            '</div>';
+
+          if (!userAccuracyCircle) {
+            userAccuracyCircle = L.circle(latlng, {
+              pane: 'pane-poi',
+              radius: visualRadius,
+              color: '#007AFF',
+              weight: 1.5,
+              opacity: 0.45,
+              fillColor: '#007AFF',
+              fillOpacity: 0.14,
+              interactive: false,
+            }).addTo(map);
+          } else {
+            userAccuracyCircle.setLatLng(latlng).setRadius(visualRadius);
+            if (!map.hasLayer(userAccuracyCircle)) {
+              userAccuracyCircle.addTo(map);
+            }
+          }
+
+          if (!userLocationMarker) {
+            userLocationMarker = L.marker(latlng, {
+              icon: createUserLocationIcon(),
+              zIndexOffset: 500,
+            }).addTo(map);
+          } else {
+            userLocationMarker.setLatLng(latlng);
+            if (!map.hasLayer(userLocationMarker)) {
+              userLocationMarker.addTo(map);
+            }
+          }
+          userLocationMarker.bindPopup(popupHtml, getPopupOptions());
+
+          if (prefersReducedMotion()) {
+            map.setView(latlng, 16, { animate: false });
+          } else {
+            map.flyTo(latlng, 16, { duration: 0.75 });
+          }
+
+          const accText = accuracy > 0 ? ' (±' + formatNumberID(Math.round(accuracy), 0) + ' m)' : '';
+          if (detectedKel) {
+            showToast('Lokasi terdeteksi di Kel. ' + detectedKel + accText, 4200);
+          } else {
+            showToast(
+              'Lokasi ditemukan: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + accText,
+              4200
+            );
+          }
+        },
+        function (err) {
+          isLocatingUser = false;
+          btnLocateMe.classList.remove('is-locating');
+          btnLocateMe.removeAttribute('aria-busy');
+          if (!userLocationMarker) {
+            btnLocateMe.classList.remove('is-active');
+          }
+          let msg = 'Gagal mendapatkan lokasi Anda.';
+          if (err && err.code === 1) {
+            msg = 'Izin lokasi ditolak. Aktifkan izin lokasi di browser Anda.';
+          } else if (err && err.code === 2) {
+            msg = 'Posisi lokasi tidak tersedia saat ini.';
+          } else if (err && err.code === 3) {
+            msg = 'Waktu pencarian lokasi habis. Silakan coba lagi.';
+          }
+          showToast(msg, 4200);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 30000,
+        }
+      );
+    });
+  }
 
   // Profile Modal
   function populateProfileModal() {
@@ -1658,6 +1936,7 @@
     tbody.innerHTML = sorted
       .map((kel) => {
         const st = statsByKelurahan[kel];
+        const hasData = hasThematicData(st);
         totalHa += st.luasHa;
         const col = CONFIG.kelurahanColors[kel] || '#34C759';
         return (
@@ -1672,16 +1951,16 @@
           formatNumberID(st.luasHa, 2) +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
-          st.poiCount +
+          (hasData ? st.poiCount : '-') +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
-          st.rthCount +
+          (hasData ? st.rthCount : '-') +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
-          formatNumberID(st.roadKm, 2) +
+          (hasData ? formatNumberID(st.roadKm, 2) : '-') +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
-          formatNumberID(st.buildingCount, 0) +
+          (hasData ? formatNumberID(st.buildingCount, 0) : '-') +
           '</td>' +
           '</tr>'
         );
@@ -1713,7 +1992,7 @@
   });
 
   // ------------------------------------------------------------------------
-  // 8. LIVE SEARCH (NAME_4 KELURAHAN + NAMA FASILITAS UMUM)
+  // 8. LIVE SEARCH (KELURAHAN, FASILITAS UMUM, & JARINGAN JALAN)
   // ------------------------------------------------------------------------
   const searchInput = document.getElementById('search-input');
   const searchResults = document.getElementById('search-results');
@@ -1768,6 +2047,128 @@
         }
       },
     });
+  });
+
+  // Indeks Jaringan Jalan (deduplikasi per NamaJalan + Kelurahan)
+  (function indexRoadsForSearch() {
+    const roadGroupMap = new Map();
+    CONFIG.roadLayers.forEach((item) => {
+      const ds = roadDatasets[item.key];
+      const geoLayer = roadLayerByKel[item.key];
+      if (!ds || !geoLayer) return;
+
+      geoLayer.eachLayer(function (segLayer) {
+        const p = (segLayer.feature && segLayer.feature.properties) || {};
+        const namaJalan = String(p.NamaJalan || '').trim();
+        const lowerName = namaJalan.toLowerCase();
+        if (
+          !namaJalan ||
+          lowerName === 'unnamed' ||
+          lowerName === 'jalan tanpa nama' ||
+          lowerName === 'tanpa nama' ||
+          lowerName === '-'
+        ) {
+          return;
+        }
+        const kel = String(p.Kelurahan || item.key).trim();
+        const tipe = String(p.TipeJalan || 'Jalan').trim();
+        const dedupKey = lowerName + '||' + kel.toLowerCase();
+
+        if (!roadGroupMap.has(dedupKey)) {
+          roadGroupMap.set(dedupKey, {
+            namaJalan: namaJalan,
+            kel: kel,
+            kelKey: item.key,
+            tipe: tipe,
+            color: item.color,
+            layers: [segLayer],
+          });
+        } else {
+          roadGroupMap.get(dedupKey).layers.push(segLayer);
+        }
+      });
+    });
+
+    roadGroupMap.forEach((entry) => {
+      searchIndex.push({
+        type: 'Jalan',
+        title: entry.namaJalan,
+        subtitle: 'Jalan • Kel. ' + entry.kel + ' (' + entry.tipe + ')',
+        color: entry.color,
+        action: function () {
+          setSingleRoadLayer(entry.kelKey, true);
+          const subCb = document.querySelector(
+            '.road-sub-toggle[data-kel="' + entry.kelKey + '"]'
+          );
+          if (subCb) subCb.checked = true;
+          syncMasterRoadCheckbox();
+          updateLegend();
+          syncDetailActionButtons();
+
+          const combinedBounds = L.latLngBounds([]);
+          entry.layers.forEach((segLayer) => {
+            if (typeof segLayer.getBounds === 'function') {
+              const b = segLayer.getBounds();
+              if (b && b.isValid()) combinedBounds.extend(b);
+            }
+          });
+
+          const firstLayer = entry.layers[0];
+          const openFirstPopup = function () {
+            if (firstLayer && typeof firstLayer.openPopup === 'function') {
+              firstLayer.openPopup();
+            }
+          };
+
+          if (combinedBounds.isValid()) {
+            const isMobile = window.innerWidth < 768;
+            const desktopOpen = document.body.classList.contains('sidebar-open') && !isMobile;
+            const boundsOpts = isMobile
+              ? {
+                  paddingTopLeft: [24, 32],
+                  paddingBottomRight: [64, 176],
+                  maxZoom: 17,
+                }
+              : {
+                  paddingTopLeft: [desktopOpen ? 388 : 48, 48],
+                  paddingBottomRight: [72, 48],
+                  maxZoom: 17,
+                };
+            if (prefersReducedMotion()) {
+              map.fitBounds(combinedBounds, Object.assign({ animate: false }, boundsOpts));
+              openFirstPopup();
+            } else {
+              map.flyToBounds(combinedBounds, Object.assign({ duration: 0.7 }, boundsOpts));
+              setTimeout(openFirstPopup, 380);
+            }
+          } else {
+            openFirstPopup();
+          }
+        },
+      });
+    });
+  })();
+
+  // Keyboard Accessibility: Escape menutup overlay paling atas secara berurutan
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (profileModal && !profileModal.classList.contains('hidden')) {
+      closeProfileModal();
+      return;
+    }
+    if (basemapPopover && !basemapPopover.classList.contains('is-hidden')) {
+      closeBasemapPopover();
+      return;
+    }
+    if (searchResults && !searchResults.classList.contains('hidden')) {
+      searchResults.classList.add('hidden');
+      if (searchInput) searchInput.blur();
+      return;
+    }
+    const detailPanel = document.getElementById('detail-panel');
+    if (detailPanel && !detailPanel.classList.contains('is-hidden')) {
+      dismissDetailPanel();
+    }
   });
 
   function renderSearchDropdown(query) {

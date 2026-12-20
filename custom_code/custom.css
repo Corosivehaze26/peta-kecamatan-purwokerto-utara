@@ -4,11 +4,13 @@
    ========================================================================== */
 
 :root {
-  /* 1. Warna Identitas 5 Kelurahan Fokus (Konsisten dengan Peta & Legenda) */
+  /* 1. Warna Identitas 7 Kelurahan (Konsisten dengan Peta & Legenda) */
   --kel-bancarkembar: #34C759;
+  --kel-bobosan: #00C7BE;
   --kel-grendeng: #FF9500;
   --kel-karangwangkal: #AF52DE;
   --kel-pabuaran: #FF2D55;
+  --kel-purwanegara: #5856D6;
   --kel-sumampir: #007AFF;
 
   /* 2. Palet Permukaan & Teks Light Glass (Kontras >= 4.5:1 di Basemap Terang) */
@@ -428,7 +430,7 @@ body.ios-dark .ios-switch-track {
 }
 
 /* ==========================================================================
-   Daftar 5 Kelurahan (.kel-nav-item) — Lift & Sinkronisasi Peta Dua Arah
+   Daftar 7 Kelurahan (.kel-nav-item) — Lift & Sinkronisasi Peta Dua Arah
    ========================================================================== */
 #kelurahan-nav-list {
   overflow: visible;
@@ -772,6 +774,12 @@ body.ios-dark .detail-action-btn[aria-pressed="true"] {
   outline-offset: 2px;
 }
 
+.detail-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 #poi-kel-filter-banner {
   background-color: var(--ios-blue-soft);
   border: 1px solid rgba(0, 122, 255, 0.25);
@@ -1020,6 +1028,142 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
 }
 
 /* ==========================================================================
+   Cartographic Metric Scale Bar (iOS Frosted Glass Pill)
+   ========================================================================== */
+.leaflet-bottom.leaflet-left .leaflet-control-scale {
+  margin: 0;
+}
+
+.leaflet-control-scale-line {
+  background: var(--ios-surface);
+  backdrop-filter: var(--ios-blur-sm);
+  -webkit-backdrop-filter: var(--ios-blur-sm);
+  border: 1px solid var(--ios-border);
+  border-bottom: 2px solid var(--ios-text-secondary);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--ios-shadow-sm);
+  color: var(--ios-text-secondary);
+  font-family: var(--ios-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 4px 10px;
+  text-align: center;
+  text-shadow: none;
+  transition: background-color var(--dur-normal) var(--ease-out),
+              border-color var(--dur-normal) var(--ease-out),
+              color var(--dur-normal) var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .leaflet-bottom.leaflet-left {
+    bottom: 16px;
+    transition: left var(--dur-slow) var(--ease-out);
+  }
+
+  body.sidebar-open .leaflet-bottom.leaflet-left {
+    left: 384px;
+  }
+
+  body:not(.sidebar-open) .leaflet-bottom.leaflet-left {
+    left: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .leaflet-bottom.leaflet-left .leaflet-control-scale {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Geolocation Pulsing Blue Dot & Active Button State
+   (JANGAN menimpa transform pada .ios-user-location-wrap / .leaflet-marker-icon)
+   ========================================================================== */
+.ios-user-location-wrap {
+  background: transparent;
+  border: none;
+  overflow: visible;
+}
+
+.ios-user-location-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: #007AFF;
+  border: 2.5px solid #ffffff;
+  box-sizing: border-box;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.55), 0 1px 3px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.ios-user-location-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(0, 122, 255, 0.36);
+  transform: translate(-50%, -50%) scale(1);
+  animation: iosLocatePulse 2.2s var(--ease-out) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes iosLocatePulse {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(3);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3);
+    opacity: 0;
+  }
+}
+
+#btn-locate-me.is-active,
+#btn-locate-me.is-locating {
+  color: var(--ios-blue);
+}
+
+/* ==========================================================================
+   Non-blocking iOS Toast Notification
+   ========================================================================== */
+#ios-toast {
+  z-index: 650;
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition: opacity var(--dur-normal) var(--ease-out),
+              transform var(--dur-normal) var(--ease-out),
+              bottom var(--dur-slow) var(--ease-out);
+}
+
+#ios-toast.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  body.sidebar-open #ios-toast {
+    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body:not(.sidebar-open) #ios-toast {
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ==========================================================================
    Fallback Solid Jika backdrop-filter Tidak Didukung Browser
    ========================================================================== */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1039,6 +1183,7 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
 
   .ios-glass,
   .ios-glass-sm,
+  .leaflet-control-scale-line,
   .leaflet-bottom.leaflet-right .leaflet-control-attribution {
     background: var(--ios-surface);
   }
@@ -1119,6 +1264,12 @@ body.is-fullscreen .presentation-hide {
   #btn-reopen-sheet:hover {
     transform: none !important;
   }
+
+  .ios-user-location-pulse {
+    animation: none !important;
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1.75);
+  }
 }
 
 /* Print optimization */
@@ -1126,7 +1277,9 @@ body.is-fullscreen .presentation-hide {
   #sidebar-panel,
   #ios-map-controls,
   #btn-reopen-sheet,
-  #legend-panel {
+  #legend-panel,
+  #ios-toast,
+  .leaflet-control-scale {
     display: none !important;
   }
 }

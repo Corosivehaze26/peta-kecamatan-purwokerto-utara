@@ -20,7 +20,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Custom iOS Maps Stylesheet -->
-  <link rel="stylesheet" href="./custom_code/custom.css?v=20261216-ag5" />
+  <link rel="stylesheet" href="./custom_code/custom.css?v=20261221-ag8" />
 </head>
 <body class="sidebar-open select-none">
 
@@ -132,7 +132,7 @@
           <h2 id="heading-stats" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
             Ringkasan Wilayah
           </h2>
-          <span class="text-[10.5px] font-semibold ios-blue-text" id="stat-jml-kel">5 Kelurahan</span>
+          <span class="text-[10.5px] font-semibold ios-blue-text" id="stat-jml-kel">7 Kelurahan</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -142,8 +142,8 @@
           </div>
 
           <div class="ios-group ag-tilt-card ag-entrance p-2.5">
-            <div class="text-[10.5px] font-medium ios-text-secondary">Cakupan 5 Kel.</div>
-            <div class="text-[15px] font-bold tracking-tight text-[#34C759] mt-0.5" id="stat-luas-5kel">640,88 Ha</div>
+            <div class="text-[10.5px] font-medium ios-text-secondary">Jaringan Jalan</div>
+            <div class="text-[15px] font-bold tracking-tight text-[#34C759] mt-0.5" id="stat-luas-5kel">102,51 km</div>
           </div>
 
           <div class="ios-group ag-tilt-card ag-entrance p-2.5">
@@ -157,7 +157,7 @@
           </div>
         </div>
         <div class="px-1 mt-1 flex items-center justify-between text-[10px] ios-text-tertiary">
-          <span id="stat-luas-5kel-km">6,41 km² terpetakan</span>
+          <span id="stat-luas-5kel-km">933 ruas • 88,01 Ha RTH (5 kel.)</span>
           <span id="stat-penduduk-sumber">BPS Kec. Purwokerto Utara</span>
         </div>
       </section>
@@ -166,7 +166,7 @@
       <section aria-labelledby="heading-nav-kel" class="ag-entrance">
         <div class="flex items-center justify-between px-1 mb-1.5">
           <h2 id="heading-nav-kel" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
-            5 Kelurahan Fokus
+            7 Kelurahan
           </h2>
           <button
             id="btn-reset-map"
@@ -216,8 +216,8 @@
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-[#34C759]"></i>
               </span>
               <div class="min-w-0">
-                <div class="text-[12.5px] font-semibold ios-text-primary truncate">Batas 5 Kelurahan</div>
-                <div class="text-[10.5px] ios-text-secondary truncate">5 Poligon &amp; Label Wilayah</div>
+                <div class="text-[12.5px] font-semibold ios-text-primary truncate">Batas 7 Kelurahan</div>
+                <div class="text-[10.5px] ios-text-secondary truncate">7 Poligon &amp; Label Wilayah</div>
               </div>
             </div>
             <span class="ios-switch">
@@ -358,10 +358,13 @@
         aria-label="Mode presentasi layar penuh"
         class="hidden md:flex h-11 items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
       >
-        <i data-lucide="maximize" class="w-[17px] h-[17px]"></i>
+        <i id="icon-fullscreen" data-lucide="maximize" class="w-[17px] h-[17px]"></i>
         <span id="fullscreen-label" class="sr-only">Presentasi</span>
       </button>
     </div>
+
+    <!-- Geolocation Pill -->
+    <button id="btn-locate-me" type="button" title="Lokasi Saya" aria-label="Tampilkan lokasi saya saat ini" class="w-11 h-11 ios-glass-sm rounded-[14px] flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors pointer-events-auto cursor-pointer"><i id="icon-locate" data-lucide="locate-fixed" class="w-[18px] h-[18px]"></i></button>
 
     <!-- Compass / Reset Extent Pill -->
     <button
@@ -415,7 +418,7 @@
           <i data-lucide="map" class="w-4 h-4 text-[#007AFF]"></i>
         </div>
         <div class="text-[12px] font-bold ios-text-primary">Jelajahi</div>
-        <div class="text-[10px] ios-text-secondary">CARTO Voyager</div>
+        <div class="text-[10px] ios-text-secondary">Esri Street</div>
       </button>
 
       <button type="button" data-basemap="osm" class="basemap-btn rounded-[13px] p-2.5 text-left border border-black/10 hover:border-[#007AFF]/50 transition-all cursor-pointer">
@@ -439,7 +442,7 @@
           <i data-lucide="moon" class="w-4 h-4 text-[#0A84FF]"></i>
         </div>
         <div class="text-[12px] font-bold ios-text-primary">Gelap</div>
-        <div class="text-[10px] ios-text-secondary">CARTO Dark</div>
+        <div class="text-[10px] ios-text-secondary">Esri Dark Gray</div>
       </button>
     </div>
   </div>
@@ -618,7 +621,7 @@
 
         <div>
           <h3 class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary mb-2">
-            Rekapitulasi 5 Kelurahan Fokus WebGIS
+            Rekapitulasi 7 Kelurahan Purwokerto Utara
           </h3>
           <div class="ios-group">
             <div class="overflow-x-auto custom-scroll">
@@ -642,13 +645,17 @@
         </div>
 
         <div class="rounded-[16px] bg-[#007AFF]/10 border border-[#007AFF]/20 p-3.5 text-[11.5px] ios-text-primary leading-relaxed">
-          <strong class="text-[#007AFF]">Catatan Sumber Data:</strong> Batas administrasi kecamatan dan 5 kelurahan mengacu pada dataset resmi
-          <code class="px-1.5 py-0.5 rounded bg-black/5 font-mono text-[10.5px]">BATASWILAYAH_KECAMATAN.gdb</code>
-          (total cakupan 5 kelurahan: <strong id="modal-total-cakupan">640,88 Ha</strong> dari total luas kecamatan <strong id="modal-luas-kec">9,48 km²</strong>).
+          <strong class="text-[#007AFF]">Catatan Sumber Data:</strong> Batas administrasi kecamatan dan 7 kelurahan mengacu pada dataset resmi
+          <code class="px-1.5 py-0.5 rounded bg-black/5 font-mono text-[10.5px]">BATASWILAYAH_KECAMATAN.gdb</code>,
+          batas kelurahan BIG 1:10.000 (<code class="px-1.5 py-0.5 rounded bg-black/5 font-mono text-[10.5px]">Administrasi_AR_KelDesa_10K</code>), dan GADM
+          (total cakupan 7 kelurahan: <strong id="modal-total-cakupan">948,04 Ha</strong> dari total luas kecamatan <strong id="modal-luas-kec">9,48 km²</strong>). Data tematik detail (Fasum, Jalan, RTH, Bangunan) saat ini mencakup 5 kelurahan.
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Non-blocking iOS Toast -->
+  <div id="ios-toast" role="status" aria-live="polite" class="is-hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[650] ios-glass-sm rounded-full px-4 py-2 text-[12px] font-semibold ios-text-primary pointer-events-none max-w-[calc(100vw-32px)] text-center"></div>
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -658,7 +665,7 @@
 
   <!-- qgis2web GeoJSONP Data Files (Bangunan_10 di-lazy-load saat layer diaktifkan) -->
   <script src="./data/BatasKecamatanPurwokertoUtara_1.js"></script>
-  <script src="./data/Batas5KelurahanPurwokertoUtara_2.js"></script>
+  <script src="./data/Batas5KelurahanPurwokertoUtara_2.js?v=20261221-ag8"></script>
   <script src="./data/FasilitasUmum5Kelurahan_3.js"></script>
   <script src="./data/RuangTerbukaHijau5Kelurahan_4.js"></script>
   <script src="./data/JaringanJalanBancarkembar_5.js"></script>
@@ -672,7 +679,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- WebGIS Application Logic -->
-  <script src="./custom_code/custom.js?v=20261216-ag5"></script>
-  <script src="./custom_code/motion.js?v=20261216-ag5"></script>
+  <script src="./custom_code/custom.js?v=20261221-ag8"></script>
+  <script src="./custom_code/motion.js?v=20261221-ag8"></script>
 </body>
 </html>

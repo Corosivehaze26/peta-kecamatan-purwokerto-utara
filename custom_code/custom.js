@@ -286,8 +286,18 @@
   map.createPane('pane-kelurahan').style.zIndex = 400;
   map.createPane('pane-rth').style.zIndex = 410;
   map.createPane('pane-buildings').style.zIndex = 415;
-  map.createPane('pane-roads').style.zIndex = 425;
+  map.createPane('pane-roads-casing').style.zIndex = 422;
+  map.getPane('pane-roads-casing').style.pointerEvents = 'none';
+  map.createPane('pane-roads-fill').style.zIndex = 424;
+  map.createPane('pane-roads-marka').style.zIndex = 426;
+  map.getPane('pane-roads-marka').style.pointerEvents = 'none';
   map.createPane('pane-poi').style.zIndex = 450;
+
+  function fadeInRoadPanes() {
+    fadeInPane('pane-roads-casing');
+    fadeInPane('pane-roads-fill');
+    fadeInPane('pane-roads-marka');
+  }
 
   const esriAttribution = '&copy; Esri, HERE, Garmin, OpenStreetMap contributors';
 
@@ -611,7 +621,12 @@
           restoreKelurahanPolygonStyle(name);
           setKelurahanNavHovered(name, false);
         },
-        click: function () {
+        click: function (e) {
+          if (e && e.originalEvent && e.originalEvent._handledByTopLayer) return;
+          if (buildingsLayer && map.hasLayer(buildingsLayer) && buildingsLayer.handleClick(e.latlng)) {
+            if (e && e.originalEvent) e.originalEvent._handledByTopLayer = true;
+            return;
+          }
           focusKelurahan(name);
         },
       });
@@ -661,8 +676,11 @@
     kelurahanLayer.eachLayer((layer) => {
       layer.setStyle(getKelurahanBaseStyle(layer.feature));
     });
-    if (buildingsLayer) {
-      buildingsLayer.setStyle(getBuildingStyle());
+    if (typeof refreshRoadStyles === 'function') {
+      refreshRoadStyles();
+    }
+    if (buildingsLayer && typeof buildingsLayer.redraw === 'function') {
+      buildingsLayer.redraw();
     }
     syncSelectedKelurahanHalo();
   }
@@ -787,6 +805,9 @@
         '</div>';
 
       marker.bindPopup(popupHtml, getPopupOptions());
+      marker.on('click', function (e) {
+        if (e && e.originalEvent) e.originalEvent._handledByTopLayer = true;
+      });
       marker.bindTooltip(escapeHtml(p.Nama || 'POI'), {
         direction: 'top',
         offset: [0, -14],
@@ -856,22 +877,152 @@
   }
   rebuildVisibleRthLayers();
 
-  // Layer 5 (Opsional OFF): Jaringan Jalan per Kelurahan
+  // Layer 5 (Opsional OFF): Jaringan Jalan Bertingkat (Casing + Badan Jalan + Marka Tengah)
+  function getRoadClass(feature) {
+    const p = (feature && feature.properties) || {};
+    const tipe = String(p.TipeJalan || '').toLowerCase();
+    const hw = String(p.Highway || '').toLowerCase();
+    const lebar = Number(p.LebarJalan || 0);
+    if (
+      tipe.includes('utama') ||
+      tipe.includes('arteri') ||
+      tipe.includes('kolektor') ||
+      hw === 'primary' ||
+      hw === 'secondary' ||
+      hw === 'tertiary' ||
+      hw === 'trunk' ||
+      lebar >= 6
+    ) {
+      return 'utama';
+    }
+    if (tipe.includes('setapak') || hw === 'footway' || hw === 'path' || (lebar > 0 && lebar <= 1.2)) {
+      return 'setapak';
+    }
+    if (tipe.includes('gang') || hw === 'service' || (lebar > 0 && lebar <= 2.5)) {
+      return 'gang';
+    }
+    return 'lingkungan';
+  }
+
+  function getRoadZoomScale() {
+    const z = typeof map.getZoom === 'function' ? map.getZoom() : 15;
+    return Math.max(0.7, Math.min(2.9, Math.pow(1.34, z - 15)));
+  }
+
+  function getRoadCasingStyle(feature) {
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+    const cls = getRoadClass(feature);
+    const zScale = getRoadZoomScale();
+    if (cls === 'utama') {
+      return {
+        color: isDark ? '#0F172A' : '#92400E',
+        weight: 5.4 * zScale + 3.0,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round',
+      };
+    }
+    if (cls === 'lingkungan') {
+      return {
+        color: isDark ? '#0F172A' : '#64748B',
+        weight: 3.4 * zScale + 2.2,
+        opacity: 0.85,
+        lineCap: 'round',
+        lineJoin: 'round',
+      };
+    }
+    if (cls === 'gang') {
+      return {
+        color: isDark ? '#1E293B' : '#94A3B8',
+        weight: 2.0 * zScale + 1.6,
+        opacity: 0.78,
+        lineCap: 'round',
+        lineJoin: 'round',
+      };
+    }
+    return { opacity: 0, weight: 0 };
+  }
+
+  function getRoadFillStyle(feature) {
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+    const cls = getRoadClass(feature);
+    const zScale = getRoadZoomScale();
+    if (cls === 'utama') {
+      return {
+        color: isDark ? '#F59E0B' : '#FBBF24',
+        weight: 5.4 * zScale,
+        opacity: 0.98,
+        lineCap: 'round',
+        lineJoin: 'round',
+        dashArray: null,
+      };
+    }
+    if (cls === 'lingkungan') {
+      return {
+        color: isDark ? '#CBD5E1' : '#FFFFFF',
+        weight: 3.4 * zScale,
+        opacity: 0.96,
+        lineCap: 'round',
+        lineJoin: 'round',
+        dashArray: null,
+      };
+    }
+    if (cls === 'gang') {
+      return {
+        color: isDark ? '#94A3B8' : '#F1F5F9',
+        weight: 2.0 * zScale,
+        opacity: 0.92,
+        lineCap: 'round',
+        lineJoin: 'round',
+        dashArray: null,
+      };
+    }
+    return {
+      color: isDark ? '#94A3B8' : '#64748B',
+      weight: 1.5 * zScale,
+      opacity: 0.85,
+      dashArray: '4, 4',
+      lineCap: 'round',
+      lineJoin: 'round',
+    };
+  }
+
+  function getRoadMarkaStyle(feature) {
+    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+    const cls = getRoadClass(feature);
+    const z = typeof map.getZoom === 'function' ? map.getZoom() : 15;
+    if (cls !== 'utama' || z < 15) {
+      return { opacity: 0, weight: 0 };
+    }
+    const zScale = getRoadZoomScale();
+    const dash = (6 * zScale).toFixed(1);
+    return {
+      color: isDark ? '#FFFBEB' : '#FFFFFF',
+      weight: Math.max(1.0, 1.15 * zScale),
+      dashArray: dash + ', ' + dash,
+      opacity: 0.92,
+      lineCap: 'butt',
+    };
+  }
+
   const roadLayerByKel = {};
+  const roadInteractiveLayerByKel = {};
+  const roadStyleTargets = [];
+
   CONFIG.roadLayers.forEach((item) => {
-    const ds = roadDatasets[item.key];
-    roadLayerByKel[item.key] = L.geoJSON(ds || { type: 'FeatureCollection', features: [] }, {
-      pane: 'pane-roads',
+    const ds = roadDatasets[item.key] || { type: 'FeatureCollection', features: [] };
+
+    const casingLayer = L.geoJSON(ds, {
+      pane: 'pane-roads-casing',
       renderer: canvasRenderer,
-      style: function (feature) {
-        const tipe = ((feature.properties && feature.properties.TipeJalan) || '').toLowerCase();
-        const isPrimary = tipe.includes('arteri') || tipe.includes('kolektor') || tipe.includes('utama');
-        return {
-          color: item.color,
-          weight: isPrimary ? 3.2 : 1.8,
-          opacity: 0.88,
-        };
-      },
+      interactive: false,
+      style: getRoadCasingStyle,
+    });
+
+    const fillLayer = L.geoJSON(ds, {
+      pane: 'pane-roads-fill',
+      renderer: canvasRenderer,
+      style: getRoadFillStyle,
       onEachFeature: function (feature, layer) {
         const p = feature.properties || {};
         const html =
@@ -888,30 +1039,481 @@
           '<div class="flex justify-between"><span class="ios-text-secondary">Panjang</span><strong>' + formatNumberID(p.Panjang_m, 1) + ' m</strong></div>' +
           '</div>';
         layer.bindPopup(html, getPopupOptions());
+        layer.on({
+          mouseover: function () {
+            const zScale = getRoadZoomScale();
+            const cls = getRoadClass(feature);
+            const baseW = cls === 'utama' ? 5.4 : cls === 'lingkungan' ? 3.4 : cls === 'gang' ? 2.0 : 1.5;
+            layer.setStyle({
+              color: item.color,
+              weight: baseW * zScale + 1.2,
+              opacity: 1,
+            });
+          },
+          mouseout: function () {
+            layer.setStyle(getRoadFillStyle(feature));
+          },
+          click: function (e) {
+            if (e && e.originalEvent) {
+              e.originalEvent._handledByTopLayer = true;
+              L.DomEvent.stopPropagation(e);
+            }
+          },
+        });
       },
     });
+
+    const markaLayer = L.geoJSON(ds, {
+      pane: 'pane-roads-marka',
+      renderer: canvasRenderer,
+      interactive: false,
+      filter: function (feature) {
+        return getRoadClass(feature) === 'utama';
+      },
+      style: getRoadMarkaStyle,
+    });
+
+    roadLayerByKel[item.key] = L.layerGroup([casingLayer, fillLayer, markaLayer]);
+    roadInteractiveLayerByKel[item.key] = fillLayer;
+    roadStyleTargets.push({ casingLayer, fillLayer, markaLayer });
   });
 
-  // Layer 6 (Opsional OFF + Lazy Load): Bangunan (7 Kelurahan)
+  function refreshRoadStyles() {
+    roadStyleTargets.forEach((t) => {
+      t.casingLayer.setStyle(getRoadCasingStyle);
+      t.fillLayer.setStyle(getRoadFillStyle);
+      t.markaLayer.setStyle(getRoadMarkaStyle);
+    });
+  }
+
+  // Layer 6 (Opsional OFF + Lazy Load): Bangunan 2.5D Isometrik (7 Kelurahan)
   let buildingsLayer = null;
   let buildingsLoading = false;
 
-  function getBuildingStyle() {
-    const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
-    return isDark
-      ? {
-          color: '#CBD5E1',
-          weight: 0.7,
-          fillColor: '#94A3B8',
-          fillOpacity: 0.50,
-        }
-      : {
-          color: '#334155',
-          weight: 0.7,
-          fillColor: '#64748B',
-          fillOpacity: 0.52,
+  const Building25DLayer = L.Layer.extend({
+    initialize: function (geojson) {
+      this._items = this._preprocess(geojson);
+      this._visible = [];
+      this._canvas = null;
+    },
+
+    _classifyBuilding: function (p) {
+      const luas = Math.max(0, Number(p.Luas_m2 || 0));
+      const bType = String(p.building || '').toLowerCase();
+      const amenity = String(p.amenity || '').toLowerCase();
+      const nameL = String(p.name || '').toLowerCase();
+      const isLandmarkName =
+        /universitas|unsoed|uin|amikom|rumah sakit|\brs\b|rsgmp|masjid|gereja|puskesmas|kantor|polsek|polresta|stadion|mall|hotel|gedung|sekolah|smp|smk|sdn/.test(
+          nameL
+        );
+
+      if (
+        luas >= 500 ||
+        amenity === 'place_of_worship' ||
+        amenity === 'hospital' ||
+        amenity === 'university' ||
+        amenity === 'public_building' ||
+        bType === 'hospital' ||
+        bType === 'university' ||
+        bType === 'mosque' ||
+        bType === 'civic' ||
+        bType === 'public' ||
+        isLandmarkName
+      ) {
+        const h = Math.min(22, Math.max(11, 10 + Math.sqrt(luas) * 0.25));
+        return { kind: 'landmark', heightM: h, floorsLabel: Math.max(2, Math.round(h / 3.4)) };
+      }
+
+      if (
+        luas >= 260 ||
+        bType === 'commercial' ||
+        bType === 'retail' ||
+        bType === 'office' ||
+        bType === 'apartments' ||
+        bType === 'school'
+      ) {
+        const h = Math.min(14, Math.max(8, 7 + Math.sqrt(luas) * 0.16));
+        return { kind: 'commercial', heightM: h, floorsLabel: Math.max(2, Math.round(h / 3.4)) };
+      }
+
+      if (luas >= 120) {
+        const h = 5.5 + ((luas - 120) / 140) * 2.5;
+        return { kind: 'medium', heightM: h, floorsLabel: Math.max(1, Math.round(h / 3.4)) };
+      }
+
+      const h = 3.8 + (luas / 120) * 1.4;
+      return { kind: 'house', heightM: h, floorsLabel: Math.max(1, Math.round(h / 3.4)) };
+    },
+
+    _preprocess: function (geojson) {
+      const out = [];
+      if (!geojson || !Array.isArray(geojson.features)) return out;
+
+      geojson.features.forEach((f) => {
+        const geom = f && f.geometry;
+        if (!geom || !geom.coordinates) return;
+        const p = f.properties || {};
+        const cls = this._classifyBuilding(p);
+
+        const polygons =
+          geom.type === 'Polygon'
+            ? [geom.coordinates]
+            : geom.type === 'MultiPolygon'
+              ? geom.coordinates
+              : [];
+
+        polygons.forEach((poly) => {
+          if (!poly || !poly.length || !poly[0] || poly[0].length < 3) return;
+          const rings = poly.filter((r) => Array.isArray(r) && r.length >= 3);
+          if (!rings.length) return;
+          const outer = rings[0];
+          let minLon = Infinity;
+          let maxLon = -Infinity;
+          let minLat = Infinity;
+          let maxLat = -Infinity;
+          for (let i = 0; i < outer.length; i++) {
+            const lon = outer[i][0];
+            const lat = outer[i][1];
+            if (lon < minLon) minLon = lon;
+            if (lon > maxLon) maxLon = lon;
+            if (lat < minLat) minLat = lat;
+            if (lat > maxLat) maxLat = lat;
+          }
+          if (!isFinite(minLon)) return;
+          out.push({
+            rings: rings,
+            minLon: minLon,
+            maxLon: maxLon,
+            minLat: minLat,
+            maxLat: maxLat,
+            cLat: (minLat + maxLat) * 0.5,
+            cLon: (minLon + maxLon) * 0.5,
+            heightM: cls.heightM,
+            floorsLabel: cls.floorsLabel,
+            kind: cls.kind,
+            props: p,
+          });
+        });
+      });
+
+      return out;
+    },
+
+    onAdd: function (mapInst) {
+      this._map = mapInst;
+      const pane = mapInst.getPane('pane-buildings');
+      const canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated', pane);
+      canvas.style.position = 'absolute';
+      canvas.style.top = '0';
+      canvas.style.left = '0';
+      canvas.style.pointerEvents = 'none';
+      this._canvas = canvas;
+
+      mapInst.on('moveend zoomend resize', this._redraw, this);
+      mapInst.on('zoomanim', this._onZoomAnim, this);
+      this._redraw();
+    },
+
+    onRemove: function (mapInst) {
+      mapInst.off('moveend zoomend resize', this._redraw, this);
+      mapInst.off('zoomanim', this._onZoomAnim, this);
+      if (this._canvas && this._canvas.parentNode) {
+        this._canvas.parentNode.removeChild(this._canvas);
+      }
+      this._canvas = null;
+      this._visible = [];
+      this._map = null;
+    },
+
+    _onZoomAnim: function (e) {
+      if (!this._canvas || !this._map) return;
+      const scale = this._map.getZoomScale(e.zoom);
+      const offset = this._map
+        ._getCenterOffset(e.center)
+        ._multiplyBy(-scale)
+        .subtract(this._map._getMapPanePos());
+      L.DomUtil.setTransform(this._canvas, offset, scale);
+    },
+
+    redraw: function () {
+      this._redraw();
+    },
+
+    _getPalette: function (isDark) {
+      if (isDark) {
+        return {
+          shadow: 'rgba(0, 0, 0, 0.44)',
+          roofStroke: 'rgba(226, 232, 240, 0.35)',
+          roof: {
+            landmark: '#64748B',
+            commercial: '#56657A',
+            medium: '#475569',
+            house: '#3B485B',
+          },
+          wallLight: {
+            landmark: '#475569',
+            commercial: '#3E4B5E',
+            medium: '#334155',
+            house: '#293548',
+          },
+          wallDark: {
+            landmark: '#334155',
+            commercial: '#2A3546',
+            medium: '#1E293B',
+            house: '#172030',
+          },
         };
-  }
+      }
+      return {
+        shadow: 'rgba(15, 23, 42, 0.18)',
+        roofStroke: 'rgba(51, 65, 85, 0.34)',
+        roof: {
+          landmark: '#DBEAFE',
+          commercial: '#E2E8F0',
+          medium: '#EEF2F6',
+          house: '#F8FAFC',
+        },
+        wallLight: {
+          landmark: '#93C5FD',
+          commercial: '#CBD5E1',
+          medium: '#CBD5E1',
+          house: '#D6DEE8',
+        },
+        wallDark: {
+          landmark: '#60A5FA',
+          commercial: '#94A3B8',
+          medium: '#94A3B8',
+          house: '#A3B1C2',
+        },
+      };
+    },
+
+    _redraw: function () {
+      if (!this._map || !this._canvas) return;
+      const mapInst = this._map;
+      const size = mapInst.getSize();
+      if (!size || size.x <= 0 || size.y <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const canvas = this._canvas;
+      const topLeft = mapInst.containerPointToLayerPoint([0, 0]);
+      L.DomUtil.setPosition(canvas, topLeft);
+      canvas.style.width = size.x + 'px';
+      canvas.style.height = size.y + 'px';
+      const targetW = Math.round(size.x * dpr);
+      const targetH = Math.round(size.y * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size.x, size.y);
+
+      const bounds = mapInst.getBounds().pad(0.08);
+      const bWest = bounds.getWest();
+      const bEast = bounds.getEast();
+      const bSouth = bounds.getSouth();
+      const bNorth = bounds.getNorth();
+
+      const visible = [];
+      for (let i = 0; i < this._items.length; i++) {
+        const it = this._items[i];
+        if (it.maxLon < bWest || it.minLon > bEast || it.maxLat < bSouth || it.minLat > bNorth) {
+          continue;
+        }
+        visible.push(it);
+      }
+      visible.sort((a, b) => b.cLat - a.cLat);
+      this._visible = visible;
+      if (!visible.length) return;
+
+      const center = mapInst.getCenter();
+      const zoom = mapInst.getZoom();
+      const mpp =
+        (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) /
+        Math.pow(2, zoom);
+      const pxPerMeter = mpp > 0 ? 1 / mpp : 1;
+
+      const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
+      const pal = this._getPalette(isDark);
+
+      const projected = new Array(visible.length);
+
+      // Pass 1: Bayangan jatuh lembut
+      ctx.fillStyle = pal.shadow;
+      ctx.beginPath();
+      for (let i = 0; i < visible.length; i++) {
+        const it = visible[i];
+        const extrudePx = Math.min(28, it.heightM * pxPerMeter * 0.42);
+        const ox = -extrudePx * 0.28;
+        const oy = -extrudePx * 0.96;
+        const sx = extrudePx * 0.55;
+        const sy = extrudePx * 0.48;
+
+        const pRings = new Array(it.rings.length);
+        for (let rIdx = 0; rIdx < it.rings.length; rIdx++) {
+          const ring = it.rings[rIdx];
+          const pts = new Array(ring.length);
+          for (let j = 0; j < ring.length; j++) {
+            const pt = mapInst.latLngToContainerPoint([ring[j][1], ring[j][0]]);
+            pts[j] = [pt.x, pt.y];
+            if (j === 0) {
+              ctx.moveTo(pt.x + sx, pt.y + sy);
+            } else {
+              ctx.lineTo(pt.x + sx, pt.y + sy);
+            }
+          }
+          ctx.closePath();
+          pRings[rIdx] = pts;
+        }
+        projected[i] = { it: it, rings: pRings, ox: ox, oy: oy };
+      }
+      ctx.fill('evenodd');
+
+      // Pass 2: Dinding ekstrusi & atap per bangunan (Utara -> Selatan)
+      ctx.lineWidth = 0.75;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = pal.roofStroke;
+
+      for (let i = 0; i < projected.length; i++) {
+        const entry = projected[i];
+        const it = entry.it;
+        const ox = entry.ox;
+        const oy = entry.oy;
+        const outer = entry.rings[0];
+        const wallLight = pal.wallLight[it.kind] || pal.wallLight.house;
+        const wallDark = pal.wallDark[it.kind] || pal.wallDark.house;
+        const roofCol = pal.roof[it.kind] || pal.roof.house;
+
+        // Dinding sisi ekstrusi (dari outer ring)
+        for (let j = 0; j < outer.length - 1; j++) {
+          const p1 = outer[j];
+          const p2 = outer[j + 1];
+          const dx = p2[0] - p1[0];
+          const dy = p2[1] - p1[1];
+          if (dx === 0 && dy === 0) continue;
+          // Shading berdasarkan arah sisi (timur/selatan lebih gelap)
+          const isShaded = dx * 0.45 + dy * 0.9 < 0;
+          ctx.fillStyle = isShaded ? wallDark : wallLight;
+          ctx.beginPath();
+          ctx.moveTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
+          ctx.lineTo(p2[0] + ox, p2[1] + oy);
+          ctx.lineTo(p1[0] + ox, p1[1] + oy);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Atap terangkat
+        ctx.fillStyle = roofCol;
+        ctx.beginPath();
+        for (let rIdx = 0; rIdx < entry.rings.length; rIdx++) {
+          const pts = entry.rings[rIdx];
+          for (let j = 0; j < pts.length; j++) {
+            const x = pts[j][0] + ox;
+            const y = pts[j][1] + oy;
+            if (j === 0) {
+              ctx.moveTo(x, y);
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.closePath();
+        }
+        ctx.fill('evenodd');
+        ctx.stroke();
+      }
+    },
+
+    _pointInRing: function (px, py, pts, ox, oy) {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0] + ox;
+        const yi = pts[i][1] + oy;
+        const xj = pts[j][0] + ox;
+        const yj = pts[j][1] + oy;
+        const intersect =
+          yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    },
+
+    handleClick: function (latlng) {
+      if (!this._map || !this._visible || !this._visible.length) return false;
+      const mapInst = this._map;
+      const clickPt = mapInst.latLngToContainerPoint(latlng);
+      const center = mapInst.getCenter();
+      const zoom = mapInst.getZoom();
+      const mpp =
+        (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) /
+        Math.pow(2, zoom);
+      const pxPerMeter = mpp > 0 ? 1 / mpp : 1;
+
+      for (let i = this._visible.length - 1; i >= 0; i--) {
+        const it = this._visible[i];
+        const extrudePx = Math.min(28, it.heightM * pxPerMeter * 0.42);
+        const ox = -extrudePx * 0.28;
+        const oy = -extrudePx * 0.96;
+
+        const outer = it.rings[0];
+        const pts = new Array(outer.length);
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (let j = 0; j < outer.length; j++) {
+          const pt = mapInst.latLngToContainerPoint([outer[j][1], outer[j][0]]);
+          pts[j] = [pt.x, pt.y];
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        }
+        const padMinX = Math.min(minX, minX + ox);
+        const padMaxX = Math.max(maxX, maxX + ox);
+        const padMinY = Math.min(minY, minY + oy);
+        const padMaxY = Math.max(maxY, maxY + oy);
+        if (clickPt.x < padMinX || clickPt.x > padMaxX || clickPt.y < padMinY || clickPt.y > padMaxY) {
+          continue;
+        }
+
+        if (
+          this._pointInRing(clickPt.x, clickPt.y, pts, ox, oy) ||
+          this._pointInRing(clickPt.x, clickPt.y, pts, 0, 0)
+        ) {
+          const p = it.props || {};
+          const title =
+            p.name ||
+            (p.building && p.building !== 'yes' ? 'Bangunan (' + p.building + ')' : 'Bangunan');
+          const html =
+            '<div class="bg-[#334155] text-white px-4 py-2.5">' +
+            '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Bangunan 2.5D</div>' +
+            '<div class="text-xs font-bold mt-0.5">' + escapeHtml(title) + '</div>' +
+            '</div>' +
+            '<div class="p-3 text-xs space-y-1 ios-text-primary">' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Tipe</span><strong>' + escapeHtml(p.building || 'yes') + '</strong></div>' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Luas Tapak</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m²</strong></div>' +
+            '<div class="flex justify-between"><span class="ios-text-secondary">Est. Tinggi</span><strong>' + formatNumberID(it.heightM, 1) + ' m (~' + it.floorsLabel + ' lantai)</strong></div>' +
+            '</div>';
+          L.popup(getPopupOptions()).setLatLng(latlng).setContent(html).openOn(mapInst);
+          return true;
+        }
+      }
+      return false;
+    },
+  });
+
+  map.on('click', function (e) {
+    if (e && e.originalEvent && e.originalEvent._handledByTopLayer) return;
+    if (buildingsLayer && map.hasLayer(buildingsLayer)) {
+      buildingsLayer.handleClick(e.latlng);
+    }
+  });
 
   // ------------------------------------------------------------------------
   // 4B. SCALE-DEPENDENT VISIBILITY (MAKSIMAL 1:25.000, BANGUNAN 1:12.000)
@@ -1016,7 +1618,7 @@
       }
     });
     if (anyRoadAdded && !hadAnyRoadOnMap) {
-      fadeInPane('pane-roads');
+      fadeInRoadPanes();
     }
     const roadsHiddenByScale = anyRoadEnabled && scaleDenom > limits.roads;
 
@@ -1069,7 +1671,10 @@
     }
   }
 
-  map.on('zoomend', applyScaleVisibility);
+  map.on('zoomend', function () {
+    applyScaleVisibility();
+    refreshRoadStyles();
+  });
 
   function toggleBuildingsLayer(enable) {
     const loadingEl = document.getElementById('building-loading-indicator');
@@ -1103,26 +1708,7 @@
     loadingEl.classList.remove('hidden');
 
     const finishBuild = function (dataObj) {
-      buildingsLayer = L.geoJSON(dataObj, {
-        pane: 'pane-buildings',
-        renderer: canvasRenderer,
-        style: getBuildingStyle,
-        onEachFeature: function (feature, layer) {
-          const p = feature.properties || {};
-          const title = p.name || (p.building && p.building !== 'yes' ? 'Bangunan (' + p.building + ')' : 'Bangunan');
-          const html =
-            '<div class="bg-[#334155] text-white px-4 py-2.5">' +
-            '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-90">Tapak Bangunan</div>' +
-            '<div class="text-xs font-bold mt-0.5">' + escapeHtml(title) + '</div>' +
-            '</div>' +
-            '<div class="p-3 text-xs space-y-1 ios-text-primary">' +
-            '<div class="flex justify-between"><span class="ios-text-secondary">Kelurahan</span><strong>' + escapeHtml(p.Kelurahan || '-') + '</strong></div>' +
-            '<div class="flex justify-between"><span class="ios-text-secondary">Tipe</span><strong>' + escapeHtml(p.building || 'yes') + '</strong></div>' +
-            '<div class="flex justify-between"><span class="ios-text-secondary">Luas Tapak</span><strong>' + formatNumberID(p.Luas_m2, 1) + ' m²</strong></div>' +
-            '</div>';
-          layer.bindPopup(html, getPopupOptions());
-        },
-      });
+      buildingsLayer = new Building25DLayer(dataObj);
       buildingsLoading = false;
       loadingEl.classList.add('hidden');
       layerState.buildings = Boolean(toggleEl && toggleEl.checked);
@@ -1756,33 +2342,33 @@
 
     const activeRoads = Object.entries(layerState.roads).filter(([, on]) => on);
     if (activeRoads.length) {
-      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">Jaringan Jalan</div>');
-      activeRoads.forEach(([kel]) => {
-        const meta = CONFIG.roadLayers.find((r) => r.key === kel);
-        blocks.push(
-          '<div class="flex items-center gap-2">' +
-            '<span class="w-4 h-0.5 rounded shrink-0" style="background:' +
-            (meta ? meta.color : '#FF9500') +
-            '"></span>' +
-            '<span class="ios-text-primary">Jalan ' +
-            escapeHtml(kel) +
-            '</span>' +
-            '</div>'
-        );
-      });
+      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">Hirarki Jalan</div>');
+      blocks.push(
+        '<div class="space-y-1">' +
+          '<div class="flex items-center gap-2"><span class="w-5 h-2 rounded-full shrink-0 border border-[#92400E] bg-[#FBBF24] flex items-center justify-center"><span class="w-3.5 border-t border-dashed border-white"></span></span><span class="ios-text-primary">Jalan Utama (Marka)</span></div>' +
+          '<div class="flex items-center gap-2"><span class="w-5 h-1.5 rounded-full shrink-0 border border-[#64748B] bg-white"></span><span class="ios-text-primary">Jalan Lingkungan</span></div>' +
+          '<div class="flex items-center gap-2"><span class="w-5 h-1 rounded-full shrink-0 border border-[#94A3B8] bg-[#F1F5F9]"></span><span class="ios-text-primary">Gang Pemukiman</span></div>' +
+          '<div class="flex items-center gap-2"><span class="w-5 h-0 border-t-2 border-dashed border-[#64748B] shrink-0"></span><span class="ios-text-primary">Jalan Setapak</span></div>' +
+        '</div>'
+      );
+      blocks.push(
+        '<div class="text-[10px] ios-text-tertiary pt-0.5">Aktif: ' +
+          activeRoads.map(([kel]) => escapeHtml(kel)).join(', ') +
+          '</div>'
+      );
     }
 
     if (layerState.buildings) {
       const isDarkBuilding = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
       const buildingSwatchStyle = isDarkBuilding
-        ? 'background:rgba(148, 163, 184, 0.55);border-color:#CBD5E1;'
-        : 'background:rgba(100, 116, 139, 0.55);border-color:#334155;';
+        ? 'background:#64748B;border-color:rgba(226,232,240,0.4);box-shadow:2px 2px 0 #1E293B,3px 3px 2px rgba(0,0,0,0.45);'
+        : 'background:#EEF2F6;border-color:#64748B;box-shadow:2px 2px 0 #94A3B8,3px 3px 2px rgba(15,23,42,0.22);';
       blocks.push(
         '<div class="flex items-center gap-2 pt-1">' +
-          '<span class="w-3.5 h-3.5 rounded border shrink-0" style="' +
+          '<span class="w-3.5 h-3.5 rounded-[3px] border shrink-0" style="' +
           buildingSwatchStyle +
           '"></span>' +
-          '<span class="ios-text-primary font-medium">Tapak Bangunan</span>' +
+          '<span class="ios-text-primary font-medium">Bangunan 2.5D (Tinggi Est.)</span>' +
           '</div>'
       );
     }
@@ -2554,7 +3140,7 @@
     const roadGroupMap = new Map();
     CONFIG.roadLayers.forEach((item) => {
       const ds = roadDatasets[item.key];
-      const geoLayer = roadLayerByKel[item.key];
+      const geoLayer = roadInteractiveLayerByKel[item.key];
       if (!ds || !geoLayer) return;
 
       geoLayer.eachLayer(function (segLayer) {

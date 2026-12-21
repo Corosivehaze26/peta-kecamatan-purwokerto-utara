@@ -15,15 +15,74 @@
    *   meskipun indeks angka ekspor qgis2web berubah.
    */
   const CONFIG = {
-    pendudukKecamatan: 50955, // <-- Edit angka jumlah penduduk kecamatan di sini
+    pendudukKecamatan: 49920, // BPS Kab. Banyumas — Kec. Purwokerto Utara Dalam Angka (7 kelurahan)
     sumberPenduduk: 'BPS Kec. Purwokerto Utara',
-    lazyBuildingsScript: './data/Bangunan5Kelurahan_10.js',
+    sumberPendudukLengkap:
+      'BPS Kab. Banyumas — Kecamatan Purwokerto Utara Dalam Angka & Profil Kec. Purwokerto Utara (banyumaskab.go.id)',
+    lazyBuildingsScript: './data/Bangunan5Kelurahan_10.js?v=20261222-ag9',
     buildingCountCache: {
       Bancarkembar: 3075,
-      Sumampir: 3280,
+      Bobosan: 1967,
       Grendeng: 2259,
-      Pabuaran: 1655,
       Karangwangkal: 917,
+      Pabuaran: 1655,
+      Purwanegara: 2421,
+      Sumampir: 3280,
+    },
+    // Data Demografi Resmi BPS (7 Kelurahan Purwokerto Utara)
+    demografiKelurahan: {
+      Bancarkembar: { penduduk: 9391, rw: 12, rt: 56, kodePos: '53121' },
+      Bobosan: { penduduk: 6501, rw: 4, rt: 31, kodePos: '53127' },
+      Grendeng: { penduduk: 7258, rw: 8, rt: 31, kodePos: '53122' },
+      Karangwangkal: { penduduk: 3055, rw: 3, rt: 15, kodePos: '53123' },
+      Pabuaran: { penduduk: 4926, rw: 6, rt: 21, kodePos: '53124' },
+      Purwanegara: { penduduk: 8241, rw: 7, rt: 41, kodePos: '53127' },
+      Sumampir: { penduduk: 10548, rw: 10, rt: 50, kodePos: '53125' },
+    },
+    // Batas Skala Maksimal Penampil Layer (Scale-Dependent Visibility)
+    scaleVisibility: {
+      poi: 25000,
+      rth: 25000,
+      roads: 25000,
+      buildings: 12000,
+      labels: 60000,
+    },
+    // Mode Analisis (Choropleth) 5-Step Color Ramps
+    choroplethModes: {
+      admin: {
+        label: 'Administrasi',
+        legendTitle: '7 Kelurahan (Purwokerto Utara)',
+      },
+      density: {
+        label: 'Kepadatan Penduduk',
+        legendTitle: 'Kepadatan Penduduk (jiwa/km²)',
+        unit: 'jiwa/km²',
+        colors: ['#FFF3CD', '#FFCC80', '#FF9800', '#E65100', '#B71C1C'],
+        breaks: [3500, 4500, 5500, 6500],
+        classLabels: ['< 3.500', '3.500 – 4.499', '4.500 – 5.499', '5.500 – 6.499', '≥ 6.500'],
+        minLabel: 'Rendah',
+        maxLabel: 'Tinggi (≥ 6.500/km²)',
+      },
+      rth: {
+        label: 'Rasio RTH',
+        legendTitle: 'Rasio Ruang Terbuka Hijau (%)',
+        unit: '% RTH',
+        colors: ['#E8F5E9', '#A5D6A7', '#66BB6A', '#2E7D32', '#1B5E20'],
+        breaks: [5, 10, 15, 20],
+        classLabels: ['< 5%', '5% – 9,9%', '10% – 14,9%', '15% – 19,9%', '≥ 20%'],
+        minLabel: 'Rendah (< 5%)',
+        maxLabel: 'Tinggi (≥ 20%)',
+      },
+      poi: {
+        label: 'Sebaran Fasilitas',
+        legendTitle: 'Jumlah Fasilitas & POI',
+        unit: 'POI',
+        colors: ['#E3F2FD', '#90CAF9', '#42A5F5', '#1565C0', '#0D47A1'],
+        breaks: [10, 15, 20, 25],
+        classLabels: ['< 10 POI', '10 – 14 POI', '15 – 19 POI', '20 – 24 POI', '≥ 25 POI'],
+        minLabel: 'Sedikit (< 10)',
+        maxLabel: 'Padat (≥ 25 POI)',
+      },
     },
     // Palet warna iOS System Colors untuk 7 Kelurahan Purwokerto Utara
     kelurahanColors: {
@@ -70,10 +129,12 @@
     },
     roadLayers: [
       { key: 'Bancarkembar', prefix: 'JaringanJalanBancarkembar', color: '#34C759' },
-      { key: 'Sumampir', prefix: 'JaringanJalanSumampir', color: '#007AFF' },
+      { key: 'Bobosan', prefix: 'JaringanJalanBobosan', color: '#00C7BE' },
       { key: 'Grendeng', prefix: 'JaringanJalanGrendeng', color: '#FF9500' },
       { key: 'Karangwangkal', prefix: 'JaringanJalanKarangwangkal', color: '#AF52DE' },
       { key: 'Pabuaran', prefix: 'JaringanJalanPabuaran', color: '#FF2D55' },
+      { key: 'Purwanegara', prefix: 'JaringanJalanPurwanegara', color: '#5856D6' },
+      { key: 'Sumampir', prefix: 'JaringanJalanSumampir', color: '#007AFF' },
     ],
   };
 
@@ -143,14 +204,24 @@
   if (kelData && Array.isArray(kelData.features)) {
     kelData.features.forEach((f) => {
       const name = f.properties.NAME_4 || 'Tanpa Nama';
+      const luasHa = Number(f.properties.Luas_Ha || 0);
+      const luasKm2 = Number(f.properties.Luas_km2 || 0);
+      const demo = CONFIG.demografiKelurahan[name] || { penduduk: 0, rw: 0, rt: 0, kodePos: '-' };
+      const penduduk = Number(demo.penduduk || 0);
       statsByKelurahan[name] = {
         feature: f,
-        luasHa: Number(f.properties.Luas_Ha || 0),
-        luasKm2: Number(f.properties.Luas_km2 || 0),
+        luasHa: luasHa,
+        luasKm2: luasKm2,
+        penduduk: penduduk,
+        kepadatan: luasKm2 > 0 ? Math.round(penduduk / luasKm2) : 0,
+        rw: Number(demo.rw || 0),
+        rt: Number(demo.rt || 0),
+        kodePos: demo.kodePos || '-',
         poiCount: 0,
         poiByCategory: {},
         rthCount: 0,
         rthHa: 0,
+        rthRatio: 0,
         roadSegments: 0,
         roadKm: 0,
         buildingCount: CONFIG.buildingCountCache[name] || 0,
@@ -179,6 +250,10 @@
       }
     });
   }
+
+  Object.values(statsByKelurahan).forEach((st) => {
+    st.rthRatio = st.luasHa > 0 ? (st.rthHa / st.luasHa) * 100 : 0;
+  });
 
   CONFIG.roadLayers.forEach((item) => {
     const ds = roadDatasets[item.key];
@@ -275,7 +350,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // 4. LAYER OPERASIONAL (DEFAULT ON: HANYA BATAS KECAMATAN & 5 KELURAHAN)
+  // 4. LAYER OPERASIONAL (DEFAULT ON: HANYA BATAS KECAMATAN & 7 KELURAHAN)
   // ------------------------------------------------------------------------
   const layerState = {
     kecamatan: true,
@@ -284,14 +359,17 @@
     rth: false,
     roads: {
       Bancarkembar: false,
-      Sumampir: false,
+      Bobosan: false,
       Grendeng: false,
       Karangwangkal: false,
       Pabuaran: false,
+      Purwanegara: false,
+      Sumampir: false,
     },
     buildings: false,
   };
 
+  let activeChoroplethMode = 'admin';
   let selectedKelurahanName = null;
   let selectedKelurahanHaloLayer = null;
   let poiFilterKelurahan = null;
@@ -300,6 +378,61 @@
   const kelurahanNavByName = {};
   const poiMarkersByName = [];
   const activePoiCategories = new Set(Object.keys(CONFIG.poiCategories));
+
+  function getChoroplethMetricValue(kelName, mode) {
+    const st = statsByKelurahan[kelName];
+    if (!st) return 0;
+    if (mode === 'density') return st.kepadatan;
+    if (mode === 'rth') return st.rthRatio;
+    if (mode === 'poi') return st.poiCount;
+    return 0;
+  }
+
+  function getChoroplethColor(kelName, mode) {
+    const cfg = CONFIG.choroplethModes[mode];
+    if (!cfg || mode === 'admin' || !Array.isArray(cfg.colors) || !Array.isArray(cfg.breaks)) {
+      return CONFIG.kelurahanColors[kelName] || '#34C759';
+    }
+    const val = getChoroplethMetricValue(kelName, mode);
+    for (let i = 0; i < cfg.breaks.length; i++) {
+      if (val < cfg.breaks[i]) {
+        return cfg.colors[i];
+      }
+    }
+    return cfg.colors[cfg.colors.length - 1];
+  }
+
+  function getKelurahanTooltipHtml(kelName) {
+    const st = statsByKelurahan[kelName];
+    if (activeChoroplethMode === 'density' && st) {
+      return (
+        '<span class="kelurahan-label-inner">' +
+        escapeHtml(kelName) +
+        ' &bull; ' +
+        formatNumberID(st.kepadatan, 0) +
+        '/km&sup2;</span>'
+      );
+    }
+    if (activeChoroplethMode === 'rth' && st) {
+      return (
+        '<span class="kelurahan-label-inner">' +
+        escapeHtml(kelName) +
+        ' &bull; ' +
+        formatNumberID(st.rthRatio, 1) +
+        '% RTH</span>'
+      );
+    }
+    if (activeChoroplethMode === 'poi' && st) {
+      return (
+        '<span class="kelurahan-label-inner">' +
+        escapeHtml(kelName) +
+        ' &bull; ' +
+        formatNumberID(st.poiCount, 0) +
+        ' POI</span>'
+      );
+    }
+    return '<span class="kelurahan-label-inner">' + escapeHtml(kelName) + '</span>';
+  }
 
   const KELURAHAN_LABEL_OFFSETS = {
     Grendeng: [-20, -14],
@@ -345,18 +478,37 @@
 
   function getKelurahanBaseStyle(feature) {
     const name = feature.properties.NAME_4;
-    const color = CONFIG.kelurahanColors[name] || '#34C759';
+    const isAdminMode = activeChoroplethMode === 'admin';
+    const color = isAdminMode
+      ? CONFIG.kelurahanColors[name] || '#34C759'
+      : getChoroplethColor(name, activeChoroplethMode);
     const hasSelection = Boolean(selectedKelurahanName);
     const isSelected = selectedKelurahanName === name;
     const isDark = activeBasemapKey === 'dark' || activeBasemapKey === 'satellite';
 
     if (hasSelection && !isSelected) {
       return {
-        color: color,
+        color: isAdminMode ? color : (isDark ? 'rgba(255,255,255,0.45)' : 'rgba(28,28,30,0.42)'),
         weight: 1.5,
-        opacity: 0.45,
+        opacity: isAdminMode ? 0.45 : 0.65,
         fillColor: color,
-        fillOpacity: 0.05,
+        fillOpacity: isAdminMode ? 0.05 : 0.24,
+      };
+    }
+
+    if (!isAdminMode) {
+      return {
+        color: isSelected
+          ? isDark
+            ? '#FFFFFF'
+            : '#1C1C1E'
+          : isDark
+            ? 'rgba(255,255,255,0.75)'
+            : '#1C1C1E',
+        weight: isSelected ? 3.5 : 1.8,
+        opacity: 0.95,
+        fillColor: color,
+        fillOpacity: isSelected ? 0.68 : 0.56,
       };
     }
 
@@ -383,7 +535,7 @@
       layer.setStyle({
         weight: 3.5,
         opacity: 1,
-        fillOpacity: 0.30,
+        fillOpacity: activeChoroplethMode === 'admin' ? 0.30 : 0.72,
       });
     }
   }
@@ -409,7 +561,10 @@
     const selectedLayer = kelurahanLayerByName[selectedKelurahanName];
     if (!selectedLayer || !selectedLayer.feature) return;
 
-    const haloColor = CONFIG.kelurahanColors[selectedKelurahanName] || '#34C759';
+    const haloColor =
+      activeChoroplethMode === 'admin'
+        ? CONFIG.kelurahanColors[selectedKelurahanName] || '#34C759'
+        : getChoroplethColor(selectedKelurahanName, activeChoroplethMode);
     selectedKelurahanHaloLayer = L.geoJSON(selectedLayer.feature, {
       pane: 'pane-kelurahan',
       interactive: false,
@@ -428,7 +583,7 @@
     }
   }
 
-  // Layer 2: Batas 5 Kelurahan (DEFAULT ON)
+  // Layer 2: Batas 7 Kelurahan (DEFAULT ON)
   const kelurahanLayer = L.geoJSON(kelData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-kelurahan',
     style: getKelurahanBaseStyle,
@@ -437,15 +592,12 @@
       kelurahanLayerByName[name] = layer;
       const labelOffset = KELURAHAN_LABEL_OFFSETS[name] || [0, 0];
 
-      layer.bindTooltip(
-        '<span class="kelurahan-label-inner">' + escapeHtml(name) + '</span>',
-        {
-          permanent: true,
-          direction: 'center',
-          offset: labelOffset,
-          className: 'kelurahan-label-pill',
-        }
-      );
+      layer.bindTooltip(getKelurahanTooltipHtml(name), {
+        permanent: true,
+        direction: 'center',
+        offset: labelOffset,
+        className: 'kelurahan-label-pill',
+      });
 
       layer.on({
         mouseover: function () {
@@ -462,6 +614,44 @@
       });
     },
   }).addTo(map);
+
+  function refreshKelurahanTooltips() {
+    kelurahanLayer.eachLayer((layer) => {
+      const name =
+        (layer.feature && layer.feature.properties && layer.feature.properties.NAME_4) ||
+        'Kelurahan';
+      layer.setTooltipContent(getKelurahanTooltipHtml(name));
+    });
+  }
+
+  function setChoroplethMode(mode) {
+    if (!CONFIG.choroplethModes[mode]) return;
+    activeChoroplethMode = mode;
+
+    if (mode !== 'admin' && !layerState.kelurahan) {
+      layerState.kelurahan = true;
+      const toggleKel = document.getElementById('toggle-kelurahan');
+      if (toggleKel) toggleKel.checked = true;
+      if (!map.hasLayer(kelurahanLayer)) {
+        kelurahanLayer.addTo(map);
+      }
+    }
+
+    const activeLabelEl = document.getElementById('choropleth-active-label');
+    if (activeLabelEl) {
+      activeLabelEl.textContent = CONFIG.choroplethModes[mode].label;
+    }
+
+    document.querySelectorAll('#choropleth-switcher .choropleth-btn').forEach((btn) => {
+      const isMatch = btn.dataset.mode === mode;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+
+    refreshBoundaryStyles();
+    refreshKelurahanTooltips();
+    updateLegend();
+  }
 
   function refreshBoundaryStyles() {
     kecamatanLayer.setStyle(getKecamatanStyle());
@@ -699,7 +889,7 @@
     });
   });
 
-  // Layer 6 (Opsional OFF + Lazy Load): Bangunan (5 Kelurahan)
+  // Layer 6 (Opsional OFF + Lazy Load): Bangunan (7 Kelurahan)
   let buildingsLayer = null;
   let buildingsLoading = false;
 
@@ -720,27 +910,191 @@
         };
   }
 
+  // ------------------------------------------------------------------------
+  // 4B. SCALE-DEPENDENT VISIBILITY (MAKSIMAL 1:25.000, BANGUNAN 1:12.000)
+  // ------------------------------------------------------------------------
+  function getMapScaleDenominator() {
+    const center = map.getCenter();
+    const zoom = map.getZoom();
+    const mpp =
+      (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) /
+      Math.pow(2, zoom);
+    return Math.round(mpp / 0.0002645833);
+  }
+
+  function getMinZoomForScale(maxScaleDenom) {
+    const center = map.getCenter();
+    const cosLat = Math.cos((center.lat * Math.PI) / 180);
+    const minZ = typeof map.getMinZoom === 'function' ? map.getMinZoom() : 12;
+    const maxZ = typeof map.getMaxZoom === 'function' ? map.getMaxZoom() : 20;
+    for (let z = minZ; z <= maxZ; z++) {
+      const mpp = (156543.03392 * cosLat) / Math.pow(2, z);
+      const scale = Math.round(mpp / 0.0002645833);
+      if (scale <= maxScaleDenom) return z;
+    }
+    return maxZ;
+  }
+
+  function formatScaleShort(limit) {
+    if (limit >= 1000) {
+      return '1:' + Math.round(limit / 1000) + 'k';
+    }
+    return '1:' + formatNumberID(limit, 0);
+  }
+
+  function ensureScaleVisible(maxScaleDenom, centerLatLng) {
+    if (getMapScaleDenominator() <= maxScaleDenom) return false;
+    const targetZoom = getMinZoomForScale(maxScaleDenom);
+    if (centerLatLng) {
+      if (prefersReducedMotion()) {
+        map.setView(centerLatLng, targetZoom, { animate: false });
+      } else {
+        map.flyTo(centerLatLng, targetZoom, { duration: 0.55 });
+      }
+    } else {
+      map.setZoom(targetZoom, { animate: !prefersReducedMotion() });
+    }
+    return true;
+  }
+
+  let requiredScaleForHiddenLayers = CONFIG.scaleVisibility.poi;
+
+  function applyScaleVisibility() {
+    const scaleDenom = getMapScaleDenominator();
+    const limits = CONFIG.scaleVisibility;
+
+    const readoutText = document.getElementById('scale-readout-text');
+    if (readoutText) {
+      readoutText.textContent = '1 : ' + formatNumberID(scaleDenom, 0);
+    }
+
+    // 1. Fasilitas Umum (POI)
+    const poiShouldShow = Boolean(layerState.poi) && scaleDenom <= limits.poi;
+    if (poiShouldShow) {
+      if (!map.hasLayer(poiLayerGroup)) {
+        poiLayerGroup.addTo(map);
+      }
+    } else if (map.hasLayer(poiLayerGroup)) {
+      map.removeLayer(poiLayerGroup);
+    }
+    const poiHiddenByScale = Boolean(layerState.poi) && scaleDenom > limits.poi;
+
+    // 2. Ruang Terbuka Hijau (RTH)
+    const rthShouldShow = Boolean(layerState.rth) && scaleDenom <= limits.rth;
+    if (rthShouldShow) {
+      if (!map.hasLayer(rthLayerGroup)) {
+        rthLayerGroup.addTo(map);
+        fadeInPane('pane-rth');
+      }
+    } else if (map.hasLayer(rthLayerGroup)) {
+      map.removeLayer(rthLayerGroup);
+    }
+    const rthHiddenByScale = Boolean(layerState.rth) && scaleDenom > limits.rth;
+
+    // 3. Jaringan Jalan (7 Kelurahan)
+    const hadAnyRoadOnMap = CONFIG.roadLayers.some(
+      (item) => roadLayerByKel[item.key] && map.hasLayer(roadLayerByKel[item.key])
+    );
+    let anyRoadEnabled = false;
+    let anyRoadAdded = false;
+    CONFIG.roadLayers.forEach((item) => {
+      const isEnabled = Boolean(layerState.roads[item.key]);
+      if (isEnabled) anyRoadEnabled = true;
+      const lyr = roadLayerByKel[item.key];
+      if (!lyr) return;
+      const shouldShow = isEnabled && scaleDenom <= limits.roads;
+      if (shouldShow) {
+        if (!map.hasLayer(lyr)) {
+          lyr.addTo(map);
+          anyRoadAdded = true;
+        }
+      } else if (map.hasLayer(lyr)) {
+        map.removeLayer(lyr);
+      }
+    });
+    if (anyRoadAdded && !hadAnyRoadOnMap) {
+      fadeInPane('pane-roads');
+    }
+    const roadsHiddenByScale = anyRoadEnabled && scaleDenom > limits.roads;
+
+    // 4. Tapak Bangunan (7 Kelurahan)
+    const bldShouldShow = Boolean(layerState.buildings) && scaleDenom <= limits.buildings;
+    if (buildingsLayer) {
+      if (bldShouldShow) {
+        if (!map.hasLayer(buildingsLayer)) {
+          buildingsLayer.addTo(map);
+          fadeInPane('pane-buildings');
+        }
+      } else if (map.hasLayer(buildingsLayer)) {
+        map.removeLayer(buildingsLayer);
+      }
+    }
+    const buildingsHiddenByScale = Boolean(layerState.buildings) && scaleDenom > limits.buildings;
+
+    // 5. Label Kelurahan (sembunyikan di skala > 1:60.000)
+    document.body.classList.toggle('labels-zoom-hidden', scaleDenom > limits.labels);
+
+    // 6. Sinkronkan badge skala per layer
+    const hiddenByLayer = {
+      poi: poiHiddenByScale,
+      rth: rthHiddenByScale,
+      roads: roadsHiddenByScale,
+      buildings: buildingsHiddenByScale,
+    };
+
+    document.querySelectorAll('.scale-hint-badge[data-layer-scale]').forEach((badge) => {
+      const key = badge.dataset.layerScale;
+      const maxScale = Number(badge.dataset.maxScale || limits[key] || 25000);
+      const isHidden = Boolean(hiddenByLayer[key]);
+      const shortScale = formatScaleShort(maxScale);
+      badge.classList.toggle('is-zoom-hidden', isHidden);
+      badge.textContent = isHidden ? 'Zoom ≤ ' + shortScale : '≤ ' + shortScale;
+    });
+
+    // 7. Sinkronkan pill #scale-readout
+    const anyHiddenByScale =
+      poiHiddenByScale || rthHiddenByScale || roadsHiddenByScale || buildingsHiddenByScale;
+    requiredScaleForHiddenLayers = buildingsHiddenByScale ? limits.buildings : limits.poi;
+
+    const readoutEl = document.getElementById('scale-readout');
+    if (readoutEl) {
+      readoutEl.classList.toggle('is-over-limit', anyHiddenByScale);
+      readoutEl.title = anyHiddenByScale
+        ? 'Layer detail tersembunyi pada skala ini — klik untuk perbesar ke ≤ 1:' +
+          formatNumberID(requiredScaleForHiddenLayers, 0)
+        : 'Skala peta saat ini (layer detail aktif saat ≤ 1:25.000)';
+    }
+  }
+
+  map.on('zoomend', applyScaleVisibility);
+
   function toggleBuildingsLayer(enable) {
     const loadingEl = document.getElementById('building-loading-indicator');
     const toggleEl = document.getElementById('toggle-buildings');
 
     if (!enable) {
       layerState.buildings = false;
-      if (buildingsLayer && map.hasLayer(buildingsLayer)) {
-        map.removeLayer(buildingsLayer);
-      }
+      applyScaleVisibility();
       updateLegend();
       return;
+    }
+
+    layerState.buildings = true;
+    if (getMapScaleDenominator() > CONFIG.scaleVisibility.buildings) {
+      showToast(
+        'Layer aktif — perbesar peta hingga skala ≤ 1:' +
+          formatNumberID(CONFIG.scaleVisibility.buildings, 0) +
+          ' untuk menampilkan detail.'
+      );
     }
 
     if (buildingsLayer) {
-      layerState.buildings = true;
-      buildingsLayer.addTo(map);
-      fadeInPane('pane-buildings');
+      applyScaleVisibility();
       updateLegend();
       return;
     }
 
+    applyScaleVisibility();
     if (buildingsLoading) return;
     buildingsLoading = true;
     loadingEl.classList.remove('hidden');
@@ -766,11 +1120,10 @@
           layer.bindPopup(html, getPopupOptions());
         },
       });
-      layerState.buildings = true;
-      buildingsLayer.addTo(map);
-      fadeInPane('pane-buildings');
       buildingsLoading = false;
       loadingEl.classList.add('hidden');
+      layerState.buildings = Boolean(toggleEl && toggleEl.checked);
+      applyScaleVisibility();
       updateLegend();
     };
 
@@ -788,23 +1141,29 @@
       if (loaded) {
         finishBuild(loaded);
       } else {
+        layerState.buildings = false;
         buildingsLoading = false;
         loadingEl.classList.add('hidden');
         toggleEl.checked = false;
+        applyScaleVisibility();
+        updateLegend();
         alert('Gagal membaca variabel GeoJSONP pada ' + CONFIG.lazyBuildingsScript);
       }
     };
     script.onerror = function () {
+      layerState.buildings = false;
       buildingsLoading = false;
       loadingEl.classList.add('hidden');
       toggleEl.checked = false;
+      applyScaleVisibility();
+      updateLegend();
       alert('Gagal memuat file bangunan (' + CONFIG.lazyBuildingsScript + ').');
     };
     document.body.appendChild(script);
   }
 
   // ------------------------------------------------------------------------
-  // 5. STATISTIK, NAVIGASI 5 KELURAHAN, & iOS PLACE CARD
+  // 5. STATISTIK, NAVIGASI 7 KELURAHAN, & iOS PLACE CARD
   // ------------------------------------------------------------------------
   function populateStatsCards() {
     const kecProps = (kecData && kecData.features[0] && kecData.features[0].properties) || {};
@@ -815,6 +1174,7 @@
       : 0;
     const totalRoadSeg = Object.values(statsByKelurahan).reduce((a, s) => a + s.roadSegments, 0);
     const totalRoadKm = Object.values(statsByKelurahan).reduce((a, s) => a + s.roadKm, 0);
+    const totalBuildings = Object.values(statsByKelurahan).reduce((a, s) => a + s.buildingCount, 0);
 
     document.getElementById('badge-kdcpum').textContent = kecProps.KDCPUM || '33.02.27';
     document.getElementById('stat-luas-kec').textContent = formatNumberID(kecProps.LUASWH || 9.48, 2) + ' km²';
@@ -823,15 +1183,23 @@
       formatNumberID(totalRoadSeg, 0) +
       ' ruas • ' +
       formatNumberID(totalRthHa, 2) +
-      ' Ha RTH (5 kel.)';
+      ' Ha RTH (7 kel.)';
     document.getElementById('stat-jml-kel').textContent = Object.keys(statsByKelurahan).length + ' Kelurahan';
     document.getElementById('stat-jml-poi').textContent = formatNumberID(totalPoi, 0) + ' Titik';
     document.getElementById('stat-penduduk').textContent = formatNumberID(CONFIG.pendudukKecamatan, 0) + ' Jiwa';
-    document.getElementById('stat-penduduk-sumber').textContent = CONFIG.sumberPenduduk;
+    const sumberEl = document.getElementById('stat-penduduk-sumber');
+    if (sumberEl) {
+      sumberEl.textContent = CONFIG.sumberPenduduk;
+      sumberEl.title = CONFIG.sumberPendudukLengkap || CONFIG.sumberPenduduk;
+    }
 
     document.getElementById('subtitle-poi-count').textContent = formatNumberID(totalPoi, 0) + ' Titik Fasilitas & POI';
     document.getElementById('subtitle-rth-count').textContent = formatNumberID(totalRth, 0) + ' Poligon (' + formatNumberID(totalRthHa, 2) + ' Ha)';
     document.getElementById('subtitle-roads-count').textContent = formatNumberID(totalRoadSeg, 0) + ' Ruas (' + formatNumberID(totalRoadKm, 2) + ' km)';
+    const buildingsSubEl = document.getElementById('subtitle-buildings-count');
+    if (buildingsSubEl) {
+      buildingsSubEl.textContent = formatNumberID(totalBuildings, 0) + ' Unit • Lazy Load';
+    }
   }
 
   function hasThematicData(st) {
@@ -973,6 +1341,25 @@
     const hasData = hasThematicData(st);
     document.getElementById('detail-luas-ha').textContent = formatNumberID(st.luasHa, 2) + ' Ha';
     document.getElementById('detail-luas-km2').textContent = formatNumberID(st.luasKm2, 2) + ' km²';
+
+    const detailPendudukEl = document.getElementById('detail-penduduk');
+    if (detailPendudukEl) {
+      detailPendudukEl.textContent =
+        st.penduduk > 0 ? formatNumberID(st.penduduk, 0) + ' Jiwa' : '-';
+    }
+    const detailKepadatanEl = document.getElementById('detail-kepadatan');
+    if (detailKepadatanEl) {
+      detailKepadatanEl.textContent =
+        st.kepadatan > 0 ? formatNumberID(st.kepadatan, 0) + ' jiwa/km²' : '-';
+    }
+    const detailRtRwEl = document.getElementById('detail-rtrw-kodepos');
+    if (detailRtRwEl) {
+      detailRtRwEl.textContent =
+        st.rw > 0 || st.rt > 0
+          ? st.rw + ' RW / ' + st.rt + ' RT • ' + (st.kodePos || '-')
+          : '-';
+    }
+
     document.getElementById('detail-poi-count').textContent = hasData ? st.poiCount + ' Titik' : 'Belum dipetakan';
     document.getElementById('detail-rth-count').textContent = hasData
       ? st.rthCount + ' Area (' + formatNumberID(st.rthHa, 2) + ' Ha)'
@@ -994,7 +1381,7 @@
     if (!hasData) {
       breakdownBox.innerHTML =
         '<div class="rounded-[12px] ios-field px-3 py-2.5 text-[11px] ios-text-secondary leading-relaxed">' +
-        'Data tematik (Fasum, Jalan, RTH, Bangunan) saat ini baru tersedia untuk 5 kelurahan; wilayah ini menampilkan batas administrasi resmi.' +
+        'Data tematik belum tersedia untuk kelurahan ini; wilayah menampilkan batas administrasi resmi.' +
         '</div>';
     } else if (cats.length) {
       breakdownBox.innerHTML =
@@ -1022,6 +1409,12 @@
       breakdownBox.innerHTML = '';
     }
 
+    const kelTargetLayer = kelurahanLayerByName[kelName];
+    const kelCenter =
+      kelTargetLayer && typeof kelTargetLayer.getBounds === 'function'
+        ? kelTargetLayer.getBounds().getCenter()
+        : null;
+
     document.getElementById('detail-show-poi-btn').onclick = function () {
       const togglePoi = document.getElementById('toggle-poi');
       const filterBox = document.getElementById('poi-filter-box');
@@ -1029,18 +1422,16 @@
         poiFilterKelurahan = null;
         layerState.poi = false;
         togglePoi.checked = false;
-        map.removeLayer(poiLayerGroup);
         filterBox.classList.add('hidden');
       } else {
         poiFilterKelurahan = kelName;
         layerState.poi = true;
         togglePoi.checked = true;
-        if (!map.hasLayer(poiLayerGroup)) {
-          poiLayerGroup.addTo(map);
-        }
         filterBox.classList.remove('hidden');
+        ensureScaleVisible(CONFIG.scaleVisibility.poi, kelCenter);
       }
       rebuildVisiblePoiMarkers();
+      applyScaleVisibility();
       updatePoiKelFilterBanner();
       updateLegend();
       syncDetailActionButtons(kelName);
@@ -1051,7 +1442,11 @@
       setSingleRoadLayer(kelName, nextVisible);
       const subCb = document.querySelector('.road-sub-toggle[data-kel="' + kelName + '"]');
       if (subCb) subCb.checked = nextVisible;
+      if (nextVisible) {
+        ensureScaleVisible(CONFIG.scaleVisibility.roads, kelCenter);
+      }
       syncMasterRoadCheckbox();
+      applyScaleVisibility();
       updateLegend();
       syncDetailActionButtons(kelName);
     };
@@ -1062,18 +1457,14 @@
         rthFilterKelurahan = null;
         layerState.rth = false;
         toggleRth.checked = false;
-        map.removeLayer(rthLayerGroup);
       } else {
-        const wasOff = !layerState.rth;
         rthFilterKelurahan = kelName;
         layerState.rth = true;
         toggleRth.checked = true;
-        if (wasOff || !map.hasLayer(rthLayerGroup)) {
-          rthLayerGroup.addTo(map);
-          fadeInPane('pane-rth');
-        }
+        ensureScaleVisible(CONFIG.scaleVisibility.rth, kelCenter);
       }
       rebuildVisibleRthLayers();
+      applyScaleVisibility();
       updateLegend();
       syncDetailActionButtons(kelName);
     };
@@ -1227,6 +1618,14 @@
       cb.addEventListener('change', function () {
         setSingleRoadLayer(item.key, cb.checked);
         syncMasterRoadCheckbox();
+        if (cb.checked && getMapScaleDenominator() > CONFIG.scaleVisibility.roads) {
+          showToast(
+            'Layer aktif — perbesar peta hingga skala ≤ 1:' +
+              formatNumberID(CONFIG.scaleVisibility.roads, 0) +
+              ' untuk menampilkan detail.'
+          );
+        }
+        applyScaleVisibility();
         updateLegend();
         syncDetailActionButtons();
       });
@@ -1236,18 +1635,7 @@
   }
 
   function setSingleRoadLayer(kelName, visible) {
-    const wasAnyRoadOn = Object.values(layerState.roads).some(Boolean);
-    layerState.roads[kelName] = visible;
-    const lyr = roadLayerByKel[kelName];
-    if (!lyr) return;
-    if (visible) {
-      lyr.addTo(map);
-      if (!wasAnyRoadOn) {
-        fadeInPane('pane-roads');
-      }
-    } else if (map.hasLayer(lyr)) {
-      map.removeLayer(lyr);
-    }
+    layerState.roads[kelName] = Boolean(visible);
   }
 
   function syncMasterRoadCheckbox() {
@@ -1276,21 +1664,57 @@
     }
 
     if (layerState.kelurahan) {
-      blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">7 Kelurahan (Purwokerto Utara)</div>');
-      Object.entries(CONFIG.kelurahanColors).forEach(([name, col]) => {
+      const chCfg = CONFIG.choroplethModes[activeChoroplethMode];
+      if (activeChoroplethMode !== 'admin' && chCfg && Array.isArray(chCfg.colors)) {
         blocks.push(
-          '<div class="flex items-center gap-2">' +
-            '<span class="w-3.5 h-3.5 rounded shrink-0 border" style="background:' +
-            col +
-            '33;border-color:' +
-            col +
-            '"></span>' +
-            '<span class="ios-text-primary font-medium">' +
-            escapeHtml(name) +
-            '</span>' +
+          '<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">' +
+            escapeHtml(chCfg.legendTitle) +
             '</div>'
         );
-      });
+        blocks.push(
+          '<div class="choropleth-legend-ramp">' +
+            '<div class="choropleth-legend-bar">' +
+            chCfg.colors
+              .map((c) => '<span style="background:' + c + '"></span>')
+              .join('') +
+            '</div>' +
+            '<div class="choropleth-legend-labels">' +
+            '<span>' + escapeHtml(chCfg.minLabel) + '</span>' +
+            '<span>' + escapeHtml(chCfg.maxLabel) + '</span>' +
+            '</div>' +
+            '</div>'
+        );
+        if (Array.isArray(chCfg.classLabels)) {
+          chCfg.colors.forEach((col, idx) => {
+            blocks.push(
+              '<div class="flex items-center gap-2">' +
+                '<span class="choropleth-legend-swatch" style="background:' +
+                col +
+                '"></span>' +
+                '<span class="ios-text-primary font-medium">' +
+                escapeHtml(chCfg.classLabels[idx] || '') +
+                '</span>' +
+                '</div>'
+            );
+          });
+        }
+      } else {
+        blocks.push('<div class="font-semibold text-[10px] uppercase tracking-wider ios-text-tertiary pt-1">7 Kelurahan (Purwokerto Utara)</div>');
+        Object.entries(CONFIG.kelurahanColors).forEach(([name, col]) => {
+          blocks.push(
+            '<div class="flex items-center gap-2">' +
+              '<span class="w-3.5 h-3.5 rounded shrink-0 border" style="background:' +
+              col +
+              '33;border-color:' +
+              col +
+              '"></span>' +
+              '<span class="ios-text-primary font-medium">' +
+              escapeHtml(name) +
+              '</span>' +
+              '</div>'
+          );
+        });
+      }
     }
 
     if (layerState.poi) {
@@ -1393,12 +1817,18 @@
     rebuildVisiblePoiMarkers();
     const filterBox = document.getElementById('poi-filter-box');
     if (e.target.checked) {
-      poiLayerGroup.addTo(map);
       filterBox.classList.remove('hidden');
+      if (getMapScaleDenominator() > CONFIG.scaleVisibility.poi) {
+        showToast(
+          'Layer aktif — perbesar peta hingga skala ≤ 1:' +
+            formatNumberID(CONFIG.scaleVisibility.poi, 0) +
+            ' untuk menampilkan detail.'
+        );
+      }
     } else {
-      map.removeLayer(poiLayerGroup);
       filterBox.classList.add('hidden');
     }
+    applyScaleVisibility();
     updatePoiKelFilterBanner();
     updateLegend();
     syncDetailActionButtons();
@@ -1416,12 +1846,14 @@
     layerState.rth = e.target.checked;
     rthFilterKelurahan = null;
     rebuildVisibleRthLayers();
-    if (e.target.checked) {
-      rthLayerGroup.addTo(map);
-      fadeInPane('pane-rth');
-    } else {
-      map.removeLayer(rthLayerGroup);
+    if (e.target.checked && getMapScaleDenominator() > CONFIG.scaleVisibility.rth) {
+      showToast(
+        'Layer aktif — perbesar peta hingga skala ≤ 1:' +
+          formatNumberID(CONFIG.scaleVisibility.rth, 0) +
+          ' untuk menampilkan detail.'
+      );
     }
+    applyScaleVisibility();
     updateLegend();
     syncDetailActionButtons();
   });
@@ -1435,7 +1867,15 @@
     if (checked) {
       document.getElementById('roads-sublist').classList.remove('hidden');
       document.getElementById('icon-expand-roads').classList.add('rotate-90');
+      if (getMapScaleDenominator() > CONFIG.scaleVisibility.roads) {
+        showToast(
+          'Layer aktif — perbesar peta hingga skala ≤ 1:' +
+            formatNumberID(CONFIG.scaleVisibility.roads, 0) +
+            ' untuk menampilkan detail.'
+        );
+      }
     }
+    applyScaleVisibility();
     updateLegend();
     syncDetailActionButtons();
   });
@@ -1449,6 +1889,49 @@
 
   document.getElementById('toggle-buildings').addEventListener('change', function (e) {
     toggleBuildingsLayer(e.target.checked);
+  });
+
+  // Mode Analisis (Choropleth) Switcher Events
+  document.querySelectorAll('#choropleth-switcher .choropleth-btn').forEach((btn) => {
+    btn.addEventListener('click', function () {
+      const mode = btn.dataset.mode;
+      if (mode) setChoroplethMode(mode);
+    });
+  });
+
+  // Scale-Dependent Visibility Click-to-Zoom UX (#scale-readout & .scale-hint-badge)
+  const scaleReadoutEl = document.getElementById('scale-readout');
+  if (scaleReadoutEl) {
+    const handleScaleReadoutActivate = function () {
+      if (!scaleReadoutEl.classList.contains('is-over-limit')) return;
+      const targetZoom = getMinZoomForScale(requiredScaleForHiddenLayers);
+      if (map.getZoom() < targetZoom) {
+        map.setZoom(targetZoom, { animate: !prefersReducedMotion() });
+      }
+    };
+    scaleReadoutEl.addEventListener('click', handleScaleReadoutActivate);
+    scaleReadoutEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleScaleReadoutActivate();
+      }
+    });
+  }
+
+  document.querySelectorAll('.scale-hint-badge').forEach((badge) => {
+    badge.addEventListener('click', function (e) {
+      e.stopPropagation();
+      e.preventDefault();
+      const maxScale = Number(
+        badge.dataset.maxScale ||
+          CONFIG.scaleVisibility[badge.dataset.layerScale] ||
+          25000
+      );
+      const targetZoom = getMinZoomForScale(maxScale);
+      if (map.getZoom() < targetZoom) {
+        map.setZoom(targetZoom, { animate: !prefersReducedMotion() });
+      }
+    });
   });
 
   // ------------------------------------------------------------------------
@@ -1951,6 +2434,12 @@
           formatNumberID(st.luasHa, 2) +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
+          (st.penduduk > 0 ? formatNumberID(st.penduduk, 0) : '-') +
+          '</td>' +
+          '<td class="px-3 py-2.5 text-right">' +
+          (st.kepadatan > 0 ? formatNumberID(st.kepadatan, 0) + '/km²' : '-') +
+          '</td>' +
+          '<td class="px-3 py-2.5 text-right">' +
           (hasData ? st.poiCount : '-') +
           '</td>' +
           '<td class="px-3 py-2.5 text-right">' +
@@ -2022,28 +2511,36 @@
       color: meta.color,
       action: function () {
         const togglePoi = document.getElementById('toggle-poi');
-        if (!togglePoi.checked) {
-          togglePoi.checked = true;
-          togglePoi.dispatchEvent(new Event('change'));
-        } else if (poiFilterKelurahan !== null) {
+        const filterBox = document.getElementById('poi-filter-box');
+        layerState.poi = true;
+        if (togglePoi) togglePoi.checked = true;
+        if (filterBox) filterBox.classList.remove('hidden');
+        if (poiFilterKelurahan !== null) {
           poiFilterKelurahan = null;
-          rebuildVisiblePoiMarkers();
-          updatePoiKelFilterBanner();
-          updateLegend();
-          syncDetailActionButtons();
         }
         if (!activePoiCategories.has(kat)) {
           activePoiCategories.add(kat);
           renderPoiCategoryChips();
-          rebuildVisiblePoiMarkers();
-          updateLegend();
         }
-        if (prefersReducedMotion()) {
-          map.setView(marker.getLatLng(), 17, { animate: false });
+        rebuildVisiblePoiMarkers();
+        updatePoiKelFilterBanner();
+        updateLegend();
+        syncDetailActionButtons();
+
+        const targetLatLng = marker.getLatLng();
+        const targetZoom = Math.max(17, getMinZoomForScale(CONFIG.scaleVisibility.poi));
+        const alreadyAtTarget =
+          map.getZoom() === targetZoom && map.getCenter().distanceTo(targetLatLng) < 2;
+        if (prefersReducedMotion() || alreadyAtTarget) {
+          map.setView(targetLatLng, targetZoom, { animate: false });
+          applyScaleVisibility();
           marker.openPopup();
         } else {
-          map.flyTo(marker.getLatLng(), 17, { duration: 0.7 });
-          setTimeout(() => marker.openPopup(), 350);
+          map.once('moveend', function () {
+            applyScaleVisibility();
+            marker.openPopup();
+          });
+          map.flyTo(targetLatLng, targetZoom, { duration: 0.7 });
         }
       },
     });
@@ -2115,33 +2612,47 @@
 
           const firstLayer = entry.layers[0];
           const openFirstPopup = function () {
+            applyScaleVisibility();
             if (firstLayer && typeof firstLayer.openPopup === 'function') {
               firstLayer.openPopup();
             }
           };
 
+          const minRoadZoom = getMinZoomForScale(CONFIG.scaleVisibility.roads);
           if (combinedBounds.isValid()) {
             const isMobile = window.innerWidth < 768;
             const desktopOpen = document.body.classList.contains('sidebar-open') && !isMobile;
-            const boundsOpts = isMobile
-              ? {
-                  paddingTopLeft: [24, 32],
-                  paddingBottomRight: [64, 176],
-                  maxZoom: 17,
-                }
-              : {
-                  paddingTopLeft: [desktopOpen ? 388 : 48, 48],
-                  paddingBottomRight: [72, 48],
-                  maxZoom: 17,
-                };
-            if (prefersReducedMotion()) {
+            const padTL = isMobile ? [24, 32] : [desktopOpen ? 388 : 48, 48];
+            const padBR = isMobile ? [64, 176] : [72, 48];
+            const boundsOpts = {
+              paddingTopLeft: padTL,
+              paddingBottomRight: padBR,
+              maxZoom: 17,
+            };
+            const fittedZoom = map.getBoundsZoom(
+              combinedBounds,
+              false,
+              L.point(padTL[0] + padBR[0], padTL[1] + padBR[1])
+            );
+
+            if (fittedZoom < minRoadZoom) {
+              const targetCenter = combinedBounds.getCenter();
+              if (prefersReducedMotion()) {
+                map.setView(targetCenter, minRoadZoom, { animate: false });
+                openFirstPopup();
+              } else {
+                map.once('moveend', openFirstPopup);
+                map.flyTo(targetCenter, minRoadZoom, { duration: 0.7 });
+              }
+            } else if (prefersReducedMotion()) {
               map.fitBounds(combinedBounds, Object.assign({ animate: false }, boundsOpts));
               openFirstPopup();
             } else {
+              map.once('moveend', openFirstPopup);
               map.flyToBounds(combinedBounds, Object.assign({ duration: 0.7 }, boundsOpts));
-              setTimeout(openFirstPopup, 380);
             }
           } else {
+            ensureScaleVisible(CONFIG.scaleVisibility.roads);
             openFirstPopup();
           }
         },
@@ -2253,6 +2764,7 @@
   renderRoadSubtoggles();
   populateProfileModal();
   updateLegend();
+  applyScaleVisibility();
   if (window.innerWidth < 768) {
     setLegendCollapsed(true);
   }

@@ -182,7 +182,8 @@ body.ios-dark #map {
   z-index: var(--z-controls);
 }
 
-#legend-panel {
+#legend-panel,
+#scale-readout {
   z-index: var(--z-legend);
 }
 
@@ -891,6 +892,12 @@ body.ios-dark #poi-kel-filter-banner {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+body.labels-zoom-hidden .leaflet-tooltip.kelurahan-label-pill {
+  opacity: 0 !important;
+  pointer-events: none;
 }
 
 .leaflet-tooltip.kelurahan-label-pill::before {
@@ -1074,6 +1081,208 @@ body.ios-dark .leaflet-tooltip.kelurahan-label-pill .kelurahan-label-inner {
   .leaflet-bottom.leaflet-left .leaflet-control-scale {
     display: none;
   }
+}
+
+/* ==========================================================================
+   Mode Analisis (Choropleth) Switcher & Legend Ramp
+   ========================================================================== */
+.choropleth-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+  border: 1px solid var(--ios-hairline);
+  background: var(--ios-group-bg);
+  color: var(--ios-text);
+  transition: transform var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.choropleth-btn .choropleth-btn-icon {
+  background: var(--ios-field-bg);
+  color: var(--ios-text-secondary);
+  transition: background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choropleth-btn:hover {
+    transform: translateY(-1px);
+    background: var(--ios-hover);
+    border-color: rgba(0, 122, 255, 0.35);
+  }
+}
+
+.choropleth-btn.active {
+  background: var(--ios-blue-soft);
+  border-color: var(--ios-blue);
+  color: var(--ios-blue-text);
+  box-shadow: 0 2px 10px rgba(0, 122, 255, 0.14);
+}
+
+.choropleth-btn.active .choropleth-btn-icon {
+  background: var(--ios-blue);
+  color: #ffffff;
+}
+
+body.ios-dark .choropleth-btn.active {
+  background: var(--ios-blue-soft);
+  border-color: var(--ios-blue);
+  color: var(--ios-blue-text);
+  box-shadow: 0 2px 12px rgba(10, 132, 255, 0.24);
+}
+
+.choropleth-btn:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+}
+
+.choropleth-legend-ramp {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.choropleth-legend-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--ios-hairline);
+}
+
+.choropleth-legend-bar > span {
+  flex: 1 1 0%;
+}
+
+.choropleth-legend-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ios-text-secondary);
+}
+
+.choropleth-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  flex-shrink: 0;
+}
+
+body.ios-dark .choropleth-legend-swatch {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ==========================================================================
+   Scale-Dependent Visibility UI (#scale-readout & .scale-hint-badge)
+   ========================================================================== */
+#scale-readout {
+  transition: left var(--dur-slow) var(--ease-out),
+              top var(--dur-normal) var(--ease-out),
+              bottom var(--dur-normal) var(--ease-out),
+              opacity var(--dur-normal) var(--ease-out),
+              background-color var(--dur-normal) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  #scale-readout {
+    bottom: 16px;
+    top: auto;
+  }
+
+  body.sidebar-open #scale-readout {
+    left: 516px;
+  }
+
+  body:not(.sidebar-open) #scale-readout {
+    left: 148px;
+  }
+}
+
+@media (max-width: 767px) {
+  body.sidebar-open #scale-readout {
+    top: 12px;
+    left: 12px;
+    bottom: auto;
+  }
+
+  body:not(.sidebar-open) #scale-readout {
+    top: 64px;
+    left: 12px;
+    bottom: auto;
+  }
+}
+
+#scale-readout.is-over-limit {
+  border-color: rgba(255, 149, 0, 0.72);
+  box-shadow: 0 0 0 2px rgba(255, 149, 0, 0.24), var(--ios-shadow-sm);
+  color: #b35400;
+}
+
+#scale-readout.is-over-limit svg {
+  color: #d97706;
+}
+
+body.ios-dark #scale-readout.is-over-limit {
+  border-color: rgba(255, 179, 64, 0.78);
+  box-shadow: 0 0 0 2px rgba(255, 159, 10, 0.28), var(--ios-shadow-sm);
+  color: #ffb340;
+}
+
+body.ios-dark #scale-readout.is-over-limit svg {
+  color: #ffb340;
+}
+
+.scale-hint-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--ios-field-bg);
+  color: var(--ios-text-secondary);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+
+.scale-hint-badge:hover {
+  background: var(--ios-blue-soft);
+  color: var(--ios-blue-text);
+}
+
+.scale-hint-badge.is-zoom-hidden {
+  background: rgba(255, 149, 0, 0.18);
+  color: #b35400;
+  border: 1px solid rgba(255, 149, 0, 0.4);
+}
+
+body.ios-dark .scale-hint-badge.is-zoom-hidden {
+  background: rgba(255, 159, 10, 0.22);
+  color: #ffb340;
+  border-color: rgba(255, 179, 64, 0.45);
+}
+
+.scale-hint-badge.is-zoom-hidden:hover {
+  background: rgba(255, 149, 0, 0.28);
 }
 
 /* ==========================================================================
@@ -1261,6 +1470,8 @@ body.is-fullscreen .presentation-hide {
   .poi-marker-circle:hover,
   .detail-action-btn,
   .detail-action-btn:hover,
+  .choropleth-btn,
+  .choropleth-btn:hover,
   #btn-reopen-sheet:hover {
     transform: none !important;
   }
@@ -1278,6 +1489,7 @@ body.is-fullscreen .presentation-hide {
   #ios-map-controls,
   #btn-reopen-sheet,
   #legend-panel,
+  #scale-readout,
   #ios-toast,
   .leaflet-control-scale {
     display: none !important;

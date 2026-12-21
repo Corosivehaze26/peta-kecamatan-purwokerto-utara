@@ -278,9 +278,14 @@
     preferCanvas: true,
     minZoom: 12,
     maxZoom: 20,
+    zoomSnap: 0.5,
+    zoomDelta: 0.5,
+    wheelPxPerZoomLevel: 90,
+    wheelDebounceTime: 40,
   });
 
-  const canvasRenderer = L.canvas({ padding: 0.5 });
+  const canvasRenderer = L.canvas({ padding: 0.85 });
+  const svgRenderer = L.svg({ padding: 1.0 });
 
   map.createPane('pane-kecamatan').style.zIndex = 390;
   map.createPane('pane-kelurahan').style.zIndex = 400;
@@ -471,6 +476,7 @@
   // Layer 1: Batas Kecamatan Purwokerto Utara (DEFAULT ON)
   const kecamatanLayer = L.geoJSON(kecData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-kecamatan',
+    renderer: svgRenderer,
     style: getKecamatanStyle,
     onEachFeature: function (feature, layer) {
       const p = feature.properties || {};
@@ -580,6 +586,7 @@
         : getChoroplethColor(selectedKelurahanName, activeChoroplethMode);
     selectedKelurahanHaloLayer = L.geoJSON(selectedLayer.feature, {
       pane: 'pane-kelurahan',
+      renderer: svgRenderer,
       interactive: false,
       style: function () {
         return {
@@ -599,6 +606,7 @@
   // Layer 2: Batas 7 Kelurahan (DEFAULT ON)
   const kelurahanLayer = L.geoJSON(kelData || { type: 'FeatureCollection', features: [] }, {
     pane: 'pane-kelurahan',
+    renderer: svgRenderer,
     style: getKelurahanBaseStyle,
     onEachFeature: function (feature, layer) {
       const name = feature.properties.NAME_4 || 'Kelurahan';
@@ -1095,6 +1103,10 @@
       this._items = this._preprocess(geojson);
       this._visible = [];
       this._canvas = null;
+      this._padding = 0.5;
+      this._center = null;
+      this._zoom = null;
+      this._topLeft = null;
     },
 
     _classifyBuilding: function (p) {
@@ -1226,13 +1238,19 @@
     },
 
     _onZoomAnim: function (e) {
-      if (!this._canvas || !this._map) return;
-      const scale = this._map.getZoomScale(e.zoom);
-      const offset = this._map
-        ._getCenterOffset(e.center)
-        ._multiplyBy(-scale)
-        .subtract(this._map._getMapPanePos());
-      L.DomUtil.setTransform(this._canvas, offset, scale);
+      if (!this._canvas || !this._map || !this._center) return;
+      const scale = this._map.getZoomScale(e.zoom, this._zoom);
+      const position = this._topLeft || L.DomUtil.getPosition(this._canvas);
+      const viewHalf = this._map.getSize().multiplyBy(0.5 + this._padding);
+      const currentCenterPoint = this._map.project(this._center, e.zoom);
+      const destCenterPoint = this._map.project(e.center, e.zoom);
+      const centerOffset = destCenterPoint.subtract(currentCenterPoint);
+      const topLeftOffset = viewHalf
+        .multiplyBy(-scale)
+        .add(position)
+        .add(viewHalf)
+        .subtract(centerOffset);
+      L.DomUtil.setTransform(this._canvas, topLeftOffset, scale);
     },
 
     redraw: function () {
@@ -1296,12 +1314,18 @@
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = this._canvas;
-      const topLeft = mapInst.containerPointToLayerPoint([0, 0]);
-      L.DomUtil.setPosition(canvas, topLeft);
-      canvas.style.width = size.x + 'px';
-      canvas.style.height = size.y + 'px';
-      const targetW = Math.round(size.x * dpr);
-      const targetH = Math.round(size.y * dpr);
+      const padX = Math.round(size.x * this._padding);
+      const padY = Math.round(size.y * this._padding);
+      const fullW = size.x + padX * 2;
+      const fullH = size.y + padY * 2;
+      this._center = mapInst.getCenter();
+      this._zoom = mapInst.getZoom();
+      this._topLeft = mapInst.containerPointToLayerPoint([-padX, -padY]);
+      L.DomUtil.setTransform(canvas, this._topLeft, 1);
+      canvas.style.width = fullW + 'px';
+      canvas.style.height = fullH + 'px';
+      const targetW = Math.round(fullW * dpr);
+      const targetH = Math.round(fullH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -1309,10 +1333,10 @@
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size.x, size.y);
+      ctx.setTransform(dpr, 0, 0, dpr, padX * dpr, padY * dpr);
+      ctx.clearRect(-padX, -padY, fullW, fullH);
 
-      const bounds = mapInst.getBounds().pad(0.08);
+      const bounds = mapInst.getBounds().pad(this._padding + 0.08);
       const bWest = bounds.getWest();
       const bEast = bounds.getEast();
       const bSouth = bounds.getSouth();
@@ -1532,7 +1556,7 @@
     const cosLat = Math.cos((center.lat * Math.PI) / 180);
     const minZ = typeof map.getMinZoom === 'function' ? map.getMinZoom() : 12;
     const maxZ = typeof map.getMaxZoom === 'function' ? map.getMaxZoom() : 20;
-    for (let z = minZ; z <= maxZ; z++) {
+    for (let z = minZ; z <= maxZ; z += 0.5) {
       const mpp = (156543.03392 * cosLat) / Math.pow(2, z);
       const scale = Math.round(mpp / 0.0002645833);
       if (scale <= maxScaleDenom) return z;

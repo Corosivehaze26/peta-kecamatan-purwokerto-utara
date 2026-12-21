@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#007AFF" />
+  <meta name="description" content="Mode Peta 3D WebGL (MapLibre GL JS) Kecamatan Purwokerto Utara, Kabupaten Banyumas — Tilt 3D, Rotate 360°, Gedung 3D & Jalan Bertingkat." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235856D6'/%3E%3Cpath d='M32 14l16 9v18l-16 9-16-9V23l16-9zm0 4.5L20 25l12 6.8L44 25l-12-6.5z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <title>Peta 3D Purwokerto Utara — Mode Presentasi WebGL</title>
+
+  <!-- Google Fonts: Inter (SF Pro Fallback) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MapLibre GL JS v4.7.1 -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Shared iOS Glassmorphism Stylesheet -->
+  <link rel="stylesheet" href="./custom_code/custom.css?v=20261222-ag9" />
+
+  <style>
+    .maplibregl-popup-content {
+      padding: 0 !important;
+      border-radius: 16px !important;
+      overflow: hidden !important;
+      background: rgba(255, 255, 255, 0.94) !important;
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+      min-width: 224px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body.ios-dark .maplibregl-popup-content {
+      background: rgba(28, 28, 30, 0.92) !important;
+      color: #F2F2F7 !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+    }
+    .maplibregl-popup-close-button {
+      color: rgba(255, 255, 255, 0.9) !important;
+      font-size: 18px !important;
+      padding: 4px 9px !important;
+      right: 2px !important;
+      top: 2px !important;
+      line-height: 1 !important;
+    }
+    .maplibregl-popup-close-button:hover {
+      background: rgba(255, 255, 255, 0.16) !important;
+      border-radius: 999px !important;
+    }
+    .maplibregl-popup-tip {
+      border-top-color: rgba(255, 255, 255, 0.94) !important;
+    }
+    body.ios-dark .maplibregl-popup-tip {
+      border-top-color: rgba(28, 28, 30, 0.92) !important;
+    }
+    .maplibregl-ctrl-attrib {
+      font-size: 10px !important;
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(8px);
+      border-radius: 8px 0 0 0;
+    }
+    body.ios-dark .maplibregl-ctrl-attrib {
+      background: rgba(28, 28, 30, 0.72) !important;
+      color: #E5E5EA !important;
+    }
+    body.ios-dark .maplibregl-ctrl-attrib a {
+      color: #64D2FF !important;
+    }
+    .kel-label-3d {
+      pointer-events: none;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #1C1C1E;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(28, 28, 30, 0.12);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      white-space: nowrap;
+      transition: opacity 200ms ease;
+    }
+    body.ios-dark .kel-label-3d {
+      color: #F2F2F7;
+      background: rgba(28, 28, 30, 0.86);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    body.labels-zoom-hidden .kel-label-3d {
+      opacity: 0 !important;
+    }
+    .poi-marker-3d {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 140ms ease;
+    }
+    .poi-marker-3d:hover {
+      transform: scale(1.16);
+      z-index: 30;
+    }
+    .poi-marker-3d img {
+      width: 17px;
+      height: 17px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .btn-3d-active {
+      background: linear-gradient(135deg, #007AFF, #5856D6) !important;
+      color: #ffffff !important;
+    }
+    .btn-orbit-active {
+      background: linear-gradient(135deg, #FF9500, #FF2D55) !important;
+      color: #ffffff !important;
+      animation: orbitPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes orbitPulse {
+      0%, 100% { box-shadow: 0 4px 14px rgba(255, 45, 85, 0.35); }
+      50% { box-shadow: 0 4px 22px rgba(255, 149, 0, 0.6); }
+    }
+    .user-location-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #007AFF;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 8px rgba(0, 122, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+    .map-hint-chip {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 455;
+    }
+    @media (max-width: 767px) {
+      .map-hint-chip { display: none; }
+    }
+  </style>
+</head>
+<body class="sidebar-open select-none">
+
+  <!-- Full-Bleed WebGL 3D Map Canvas -->
+  <div id="map" role="region" aria-label="Peta 3D WebGL Kecamatan Purwokerto Utara"></div>
+
+  <!-- WebGL Fallback Banner -->
+  <div id="webgl-fallback" class="hidden fixed inset-0 z-[900] bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-6">
+    <div class="ios-glass rounded-[24px] max-w-md w-full p-6 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-[#FF9500]/15 text-[#FF9500] mx-auto flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h2 class="text-[17px] font-bold ios-text-primary">WebGL Tidak Tersedia</h2>
+      <p class="text-[12.5px] ios-text-secondary leading-relaxed">
+        Browser atau perangkat Anda belum mendukung akselerasi 3D WebGL untuk MapLibre GL JS. Gunakan versi peta Leaflet 2.5D yang tetap lengkap dan mulus.
+      </p>
+      <a href="./index.html" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#007AFF] text-white text-[13px] font-semibold shadow-md hover:opacity-90">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Kembali ke Peta 2.5D</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Floating Reopen Search Pill -->
+  <button
+    id="btn-reopen-sheet"
+    type="button"
+    aria-label="Buka panel pencarian dan navigasi peta 3D"
+    class="fixed top-4 left-4 z-[490] ios-glass-sm rounded-full min-w-[44px] min-h-[44px] px-4 py-2.5 flex items-center gap-2.5 cursor-pointer hover:scale-[1.02] transition-transform"
+  >
+    <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shadow-sm shrink-0">
+      <i data-lucide="box" class="w-3.5 h-3.5"></i>
+    </span>
+    <span class="text-[13px] font-semibold tracking-tight ios-text-primary">Purwokerto Utara 3D</span>
+    <span class="text-[12px] ios-text-tertiary pl-1 border-l border-black/10 flex items-center gap-1">
+      <i data-lucide="search" class="w-3.5 h-3.5"></i> Cari
+    </span>
+  </button>
+
+  <!-- Floating Left Sheet (Desktop) / Bottom Sheet (Mobile) -->
+  <aside
+    id="sidebar-panel"
+    aria-label="Panel Navigasi dan Layer Peta 3D"
+    class="fixed z-[480] ios-glass flex flex-col overflow-hidden"
+  >
+    <button
+      id="btn-sheet-grabber"
+      type="button"
+      aria-label="Tarik atau ketuk untuk memperluas panel"
+      class="md:hidden w-full min-h-[44px] py-3 flex items-center justify-center cursor-pointer shrink-0"
+    >
+      <span class="ios-grabber"></span>
+    </button>
+
+    <!-- Sheet Header + Search -->
+    <div class="px-4 pt-3 md:pt-4 pb-3 ios-hairline-b shrink-0 space-y-3">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-[11px] bg-gradient-to-br from-[#007AFF] via-[#5856D6] to-[#AF52DE] text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="box" class="w-4.5 h-4.5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-[16px] font-bold tracking-tight ios-text-primary truncate leading-tight">
+                Purwokerto Utara 3D
+              </h1>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#5856D6]/15 text-[#5856D6] shrink-0">
+                WebGL
+              </span>
+            </div>
+            <p class="text-[11.5px] font-medium ios-text-secondary truncate">
+              Mode Presentasi &bull; Tilt &amp; Rotate 360°
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="btn-toggle-sidebar"
+          type="button"
+          title="Sembunyikan Panel"
+          aria-label="Sembunyikan panel navigasi"
+          class="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1.5 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
+        >
+          <i data-lucide="x" class="w-4 h-4 ios-text-secondary"></i>
+        </button>
+      </div>
+
+      <!-- Search Field -->
+      <div class="relative">
+        <div class="ios-field rounded-[12px] px-3 py-2 flex items-center gap-2 focus-within:ring-2 focus-within:ring-[#007AFF]/60 transition-shadow">
+          <i data-lucide="search" class="w-4 h-4 ios-text-tertiary shrink-0"></i>
+          <input
+            id="search-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Cari kelurahan, fasilitas, atau jalan..."
+            class="w-full bg-transparent text-[16px] md:text-[13px] font-medium ios-text-primary placeholder:text-[#8E8E93] focus:outline-none select-text"
+          />
+          <button
+            id="btn-clear-search"
+            type="button"
+            aria-label="Hapus pencarian"
+            class="hidden min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-[#8E8E93] text-white flex items-center justify-center">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </span>
+          </button>
+        </div>
+        <div
+          id="search-results"
+          class="hidden absolute left-0 right-0 mt-2 ios-glass rounded-[16px] overflow-hidden max-h-64 overflow-y-auto custom-scroll z-20 divide-y divide-black/5"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Scrollable Sheet Body -->
+    <div id="sidebar-scroll" class="flex-1 overflow-y-auto custom-scroll px-4 py-3.5 space-y-4">
+
+      <!-- Ringkasan Statistik -->
+      <section aria-labelledby="heading-stats">
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <h2 id="heading-stats" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
+            Ringkasan Wilayah
+          </h2>
+          <span class="text-[10.5px] font-semibold ios-blue-text" id="stat-jml-kel">7 Kelurahan</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="ios-group p-2.5">
+            <div class="text-[10.5px] font-medium ios-text-secondary">Luas Kecamatan</div>
+            <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-luas-kec">9,48 km²</div>
+          </div>
+          <div class="ios-group p-2.5">
+            <div class="text-[10.5px] font-medium ios-text-secondary">Jaringan Jalan</div>
+            <div class="text-[15px] font-bold tracking-tight text-[#34C759] mt-0.5" id="stat-jalan-km">139,34 km</div>
+          </div>
+          <div class="ios-group p-2.5">
+            <div class="text-[10.5px] font-medium ios-text-secondary">Fasilitas Publik</div>
+            <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-jml-poi">147 Titik</div>
+          </div>
+          <div class="ios-group p-2.5">
+            <div class="text-[10.5px] font-medium ios-text-secondary">Penduduk</div>
+            <div class="text-[15px] font-bold tracking-tight ios-text-primary mt-0.5" id="stat-penduduk">49.920 Jiwa</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode Analisis Peta (Choropleth) -->
+      <section aria-labelledby="heading-choropleth">
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <h2 id="heading-choropleth" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
+            Mode Analisis Peta
+          </h2>
+          <span id="choropleth-active-label" class="text-[10.5px] font-semibold ios-blue-text">Administrasi</span>
+        </div>
+
+        <div id="choropleth-switcher" class="grid grid-cols-2 gap-1.5" role="group" aria-label="Mode Analisis Peta">
+          <button type="button" data-mode="admin" aria-pressed="true" class="choropleth-btn active min-h-[44px] px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer">
+            <span class="choropleth-btn-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[12px] font-semibold leading-tight truncate">Batas Admin</span>
+          </button>
+          <button type="button" data-mode="density" aria-pressed="false" class="choropleth-btn min-h-[44px] px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer">
+            <span class="choropleth-btn-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[12px] font-semibold leading-tight truncate">Kepadatan</span>
+          </button>
+          <button type="button" data-mode="rth" aria-pressed="false" class="choropleth-btn min-h-[44px] px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer">
+            <span class="choropleth-btn-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+              <i data-lucide="trees" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[12px] font-semibold leading-tight truncate">Rasio RTH</span>
+          </button>
+          <button type="button" data-mode="poi" aria-pressed="false" class="choropleth-btn min-h-[44px] px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer">
+            <span class="choropleth-btn-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[12px] font-semibold leading-tight truncate">Fasilitas</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Daftar 7 Kelurahan -->
+      <section aria-labelledby="heading-nav-kel">
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <h2 id="heading-nav-kel" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
+            7 Kelurahan
+          </h2>
+          <button
+            id="btn-reset-map"
+            type="button"
+            class="min-w-[44px] min-h-[44px] -my-2 px-2 inline-flex items-center justify-end text-[11.5px] font-semibold ios-blue-text hover:opacity-75 cursor-pointer"
+          >
+            Reset Peta
+          </button>
+        </div>
+        <div id="kelurahan-nav-list" class="ios-group"></div>
+      </section>
+
+      <!-- Kontrol Layer Peta 3D -->
+      <section aria-labelledby="heading-layers">
+        <div class="flex items-center justify-between px-1 mb-1.5">
+          <h2 id="heading-layers" class="text-[11px] font-semibold uppercase tracking-wider ios-text-secondary">
+            Lapisan Peta 3D
+          </h2>
+          <span class="text-[10.5px] ios-text-tertiary">Default: Gedung 3D ON</span>
+        </div>
+
+        <div class="ios-group">
+          <!-- Batas Kecamatan -->
+          <label class="ios-row flex items-center justify-between gap-2.5 px-3 py-2.5 cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-[#1C1C1E]/10 flex items-center justify-center shrink-0">
+                <span class="w-3.5 h-3.5 rounded-sm border-2 border-dashed border-current ios-text-primary"></span>
+              </span>
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-semibold ios-text-primary truncate">Batas Kecamatan</div>
+                <div class="text-[10.5px] ios-text-secondary truncate">Purwokerto Utara (1 Poligon)</div>
+              </div>
+            </div>
+            <span class="ios-switch">
+              <input type="checkbox" id="toggle-kecamatan" checked />
+              <span class="ios-switch-track"></span>
+            </span>
+          </label>
+
+          <!-- Batas 7 Kelurahan -->
+          <label class="ios-row flex items-center justify-between gap-2.5 px-3 py-2.5 cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-[#34C759]/15 flex items-center justify-center shrink-0">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-[#34C759]"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-semibold ios-text-primary truncate">Batas 7 Kelurahan</div>
+                <div class="text-[10.5px] ios-text-secondary truncate">7 Poligon &amp; Label Wilayah</div>
+              </div>
+            </div>
+            <span class="ios-switch">
+              <input type="checkbox" id="toggle-kelurahan" checked />
+              <span class="ios-switch-track"></span>
+            </span>
+          </label>
+
+          <!-- Bangunan 3D WebGL (DEFAULT ON) -->
+          <div class="ios-row">
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5">
+              <label for="toggle-buildings" class="flex-1 flex items-center gap-2.5 min-w-0 cursor-pointer">
+                <span class="w-7 h-7 rounded-lg bg-[#5856D6]/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#5856D6]"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-[12.5px] font-semibold ios-text-primary truncate">Bangunan 3D (WebGL)</div>
+                  <div class="text-[10.5px] ios-text-secondary truncate" id="subtitle-buildings-count">15.574 Gedung &bull; Ekstrusi 3D</div>
+                </div>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="scale-hint-badge" data-layer-scale="buildings" data-max-scale="15000" title="Aktif pada skala ≤ 1:15.000 — klik untuk perbesar">≤ 1:15k</button>
+                <label class="ios-switch" aria-label="Aktifkan atau nonaktifkan bangunan 3D">
+                  <input type="checkbox" id="toggle-buildings" checked />
+                  <span class="ios-switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div id="building-loading-indicator" class="hidden px-3 pb-2.5 text-[11px] font-semibold ios-blue-text flex items-center gap-1.5">
+              <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+              <span>Memuat model 3D 15.574 bangunan...</span>
+            </div>
+          </div>
+
+          <!-- Fasilitas Umum -->
+          <div class="ios-row">
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5">
+              <label for="toggle-poi" class="flex-1 flex items-center gap-2.5 min-w-0 cursor-pointer">
+                <span class="w-7 h-7 rounded-lg bg-[#007AFF]/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-[12.5px] font-semibold ios-text-primary truncate">Fasilitas Umum</div>
+                  <div class="text-[10.5px] ios-text-secondary truncate" id="subtitle-poi-count">147 Titik</div>
+                </div>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="scale-hint-badge" data-layer-scale="poi" data-max-scale="25000" title="Aktif pada skala ≤ 1:25.000 — klik untuk perbesar">≤ 1:25k</button>
+                <label class="ios-switch" aria-label="Aktifkan atau nonaktifkan fasilitas umum">
+                  <input type="checkbox" id="toggle-poi" />
+                  <span class="ios-switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div id="poi-filter-box" class="hidden px-3 pb-2.5 pt-1 ios-hairline-t">
+              <div id="poi-kel-filter-banner" class="hidden mb-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[10px]">
+                <span id="poi-kel-filter-label" class="text-[11px] font-semibold"></span>
+                <button id="btn-poi-show-all" type="button" class="text-[11px] font-bold ios-blue-text min-h-[28px] px-1.5 cursor-pointer">Tampilkan Semua</button>
+              </div>
+              <div class="text-[10px] font-semibold ios-text-secondary mb-1.5">Filter Kategori:</div>
+              <div id="poi-category-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Ruang Terbuka Hijau -->
+          <div class="ios-row">
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5">
+              <label for="toggle-rth" class="flex-1 flex items-center gap-2.5 min-w-0 cursor-pointer">
+                <span class="w-7 h-7 rounded-lg bg-[#30D158]/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="trees" class="w-3.5 h-3.5 text-[#28A745]"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-[12.5px] font-semibold ios-text-primary truncate">Ruang Terbuka Hijau</div>
+                  <div class="text-[10.5px] ios-text-secondary truncate" id="subtitle-rth-count">179 Poligon (119,15 Ha)</div>
+                </div>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="scale-hint-badge" data-layer-scale="rth" data-max-scale="25000" title="Aktif pada skala ≤ 1:25.000 — klik untuk perbesar">≤ 1:25k</button>
+                <label class="ios-switch" aria-label="Aktifkan atau nonaktifkan ruang terbuka hijau">
+                  <input type="checkbox" id="toggle-rth" />
+                  <span class="ios-switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jaringan Jalan Bertingkat -->
+          <div class="ios-row">
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5">
+              <button
+                id="btn-expand-roads"
+                type="button"
+                class="flex-1 min-h-[44px] flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+              >
+                <span class="w-7 h-7 rounded-lg bg-[#FF9500]/15 flex items-center justify-center shrink-0">
+                  <i data-lucide="route" class="w-3.5 h-3.5 text-[#FF9500]"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-[12.5px] font-semibold ios-text-primary flex items-center gap-1 truncate">
+                    <span>Jaringan Jalan</span>
+                    <i data-lucide="chevron-right" id="icon-expand-roads" class="w-3.5 h-3.5 ios-text-tertiary transition-transform shrink-0"></i>
+                  </div>
+                  <div class="text-[10.5px] ios-text-secondary truncate" id="subtitle-roads-count">1.213 Ruas (139,34 km)</div>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="scale-hint-badge" data-layer-scale="roads" data-max-scale="25000" title="Aktif pada skala ≤ 1:25.000 — klik untuk perbesar">≤ 1:25k</button>
+                <label class="ios-switch" aria-label="Aktifkan atau nonaktifkan semua jaringan jalan">
+                  <input type="checkbox" id="toggle-roads-all" />
+                  <span class="ios-switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div id="roads-sublist" class="hidden px-3 pb-2.5 pt-1.5 ios-hairline-t space-y-1.5"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Top-Right Control Rail -->
+  <div id="ios-map-controls" class="fixed top-4 right-4 z-[490] flex flex-col items-end gap-2.5 pointer-events-none">
+    <!-- Back to Leaflet 2.5D -->
+    <a
+      href="./index.html"
+      title="Kembali ke Mode Peta Leaflet 2.5D (Cadangan Ringan)"
+      aria-label="Kembali ke mode peta 2.5D"
+      class="w-11 h-11 ios-glass-sm rounded-[14px] flex flex-col items-center justify-center gap-0.5 ios-text-primary pointer-events-auto hover:scale-[1.04] transition-transform"
+    >
+      <i data-lucide="map" class="w-4 h-4 text-[#007AFF]"></i>
+      <span class="text-[9px] font-extrabold leading-none tracking-wide">2D</span>
+    </a>
+
+    <!-- 3D Tilt & Orbit Controls -->
+    <div class="ios-glass-sm rounded-[14px] flex flex-col w-11 overflow-hidden pointer-events-auto divide-y divide-black/10">
+      <button
+        id="btn-toggle-pitch"
+        type="button"
+        title="Beralih Kemiringan 3D (Pitch 56° / 0°)"
+        aria-label="Beralih kemiringan 3D"
+        aria-pressed="true"
+        class="h-11 btn-3d-active flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
+      >
+        <i data-lucide="box" class="w-4 h-4"></i>
+        <span id="pitch-label" class="text-[8.5px] font-extrabold leading-none">52°</span>
+      </button>
+      <button
+        id="btn-orbit-3d"
+        type="button"
+        title="Mulai / Hentikan Putar Orbit 360° (Presentasi)"
+        aria-label="Putar orbit kamera 360 derajat"
+        aria-pressed="false"
+        class="h-11 flex flex-col items-center justify-center gap-0.5 ios-text-primary hover:bg-black/5 cursor-pointer transition-colors"
+      >
+        <i data-lucide="orbit" class="w-4 h-4"></i>
+        <span class="text-[8.5px] font-extrabold leading-none">Orbit</span>
+      </button>
+    </div>
+
+    <!-- Basemap & Fullscreen -->
+    <div class="ios-glass-sm rounded-[14px] flex flex-col w-11 overflow-hidden pointer-events-auto divide-y divide-black/10">
+      <button
+        id="btn-basemap-popover"
+        type="button"
+        title="Pilih Tampilan Peta (Basemap)"
+        aria-label="Pilih tampilan peta"
+        aria-expanded="false"
+        class="h-11 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
+      >
+        <i data-lucide="layers" class="w-[18px] h-[18px] text-[#007AFF]"></i>
+      </button>
+      <button
+        id="btn-fullscreen"
+        type="button"
+        title="Mode Presentasi Layar Penuh"
+        aria-label="Mode presentasi layar penuh"
+        class="hidden md:flex h-11 items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer"
+      >
+        <i id="icon-fullscreen" data-lucide="maximize" class="w-[17px] h-[17px]"></i>
+      </button>
+    </div>
+
+    <!-- Geolocation -->
+    <button id="btn-locate-me" type="button" title="Lokasi Saya" aria-label="Tampilkan lokasi saya" class="w-11 h-11 ios-glass-sm rounded-[14px] flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors pointer-events-auto cursor-pointer">
+      <i id="icon-locate" data-lucide="locate-fixed" class="w-[18px] h-[18px]"></i>
+    </button>
+
+    <!-- Rotating Compass / Reset North & Extent -->
+    <button
+      id="btn-home-extent"
+      type="button"
+      title="Reset Arah Utara & Wilayah Kecamatan"
+      aria-label="Reset arah utara dan wilayah kecamatan"
+      class="w-11 h-11 ios-glass-sm rounded-[14px] flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors pointer-events-auto cursor-pointer"
+    >
+      <i id="icon-compass" data-lucide="compass" class="w-[19px] h-[19px] transition-transform duration-150"></i>
+    </button>
+
+    <!-- Zoom Stack -->
+    <div class="ios-glass-sm rounded-[14px] flex flex-col w-11 overflow-hidden pointer-events-auto divide-y divide-black/10">
+      <button id="btn-zoom-in" type="button" title="Perbesar Peta" aria-label="Perbesar peta" class="w-11 h-11 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer">
+        <i data-lucide="plus" class="w-[18px] h-[18px]"></i>
+      </button>
+      <button id="btn-zoom-out" type="button" title="Perkecil Peta" aria-label="Perkecil peta" class="w-11 h-11 flex items-center justify-center ios-text-primary hover:bg-black/5 transition-colors cursor-pointer">
+        <i data-lucide="minus" class="w-[18px] h-[18px]"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Basemap Popover -->
+  <div
+    id="basemap-popover"
+    role="dialog"
+    aria-label="Pilih Peta Dasar"
+    class="is-hidden fixed top-4 right-[72px] z-[495] w-[264px] ios-glass p-3.5"
+  >
+    <div class="flex items-center justify-between mb-2.5">
+      <span class="text-[13px] font-bold ios-text-primary">Pilih Peta</span>
+      <span class="text-[10.5px] font-medium ios-text-secondary">MapLibre 3D</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2" id="basemap-switcher">
+      <button type="button" data-basemap="explore" class="basemap-btn active rounded-[13px] p-2.5 text-left border-2 border-[#007AFF] bg-[#007AFF]/10 transition-all cursor-pointer">
+        <div class="w-full h-9 rounded-lg bg-gradient-to-br from-[#DDF3E4] via-[#F2F2EC] to-[#D4E7FA] border border-black/10 mb-1.5 flex items-center justify-center">
+          <i data-lucide="map" class="w-4 h-4 text-[#007AFF]"></i>
+        </div>
+        <div class="text-[12px] font-bold ios-text-primary">Jelajahi</div>
+        <div class="text-[10px] ios-text-secondary">Esri Street</div>
+      </button>
+      <button type="button" data-basemap="osm" class="basemap-btn rounded-[13px] p-2.5 text-left border border-black/10 hover:border-[#007AFF]/50 transition-all cursor-pointer">
+        <div class="w-full h-9 rounded-lg bg-gradient-to-br from-[#F4F0E6] to-[#DDECC8] border border-black/10 mb-1.5 flex items-center justify-center">
+          <i data-lucide="globe" class="w-4 h-4 ios-text-secondary"></i>
+        </div>
+        <div class="text-[12px] font-bold ios-text-primary">Standar</div>
+        <div class="text-[10px] ios-text-secondary">OpenStreetMap</div>
+      </button>
+      <button type="button" data-basemap="satellite" class="basemap-btn rounded-[13px] p-2.5 text-left border border-black/10 hover:border-[#007AFF]/50 transition-all cursor-pointer">
+        <div class="w-full h-9 rounded-lg bg-gradient-to-br from-[#1F3D2B] via-[#2B4C3B] to-[#172821] border border-black/10 mb-1.5 flex items-center justify-center">
+          <i data-lucide="satellite" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="text-[12px] font-bold ios-text-primary">Satelit</div>
+        <div class="text-[10px] ios-text-secondary">Citra Udara</div>
+      </button>
+      <button type="button" data-basemap="dark" class="basemap-btn rounded-[13px] p-2.5 text-left border border-black/10 hover:border-[#007AFF]/50 transition-all cursor-pointer">
+        <div class="w-full h-9 rounded-lg bg-gradient-to-br from-[#1C1C1E] to-[#2C2C2E] border border-white/10 mb-1.5 flex items-center justify-center">
+          <i data-lucide="moon" class="w-4 h-4 text-[#0A84FF]"></i>
+        </div>
+        <div class="text-[12px] font-bold ios-text-primary">Gelap</div>
+        <div class="text-[10px] ios-text-secondary">Esri Dark Gray</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Right Detail Card -->
+  <aside
+    id="detail-panel"
+    aria-label="Detail Informasi Kelurahan"
+    class="is-hidden fixed top-4 right-[74px] w-[328px] max-h-[calc(100vh-110px)] z-[485] ios-glass flex flex-col overflow-hidden"
+  >
+    <button
+      id="btn-detail-grabber"
+      type="button"
+      aria-label="Tutup detail kelurahan"
+      class="md:hidden w-full min-h-[44px] pt-2.5 pb-1 -mb-2 flex items-center justify-center cursor-pointer shrink-0"
+    >
+      <span class="ios-grabber"></span>
+    </button>
+
+    <div class="px-4 pt-4 pb-3 ios-hairline-b flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-[#007AFF]">Kelurahan Terpilih</div>
+        <h3 id="detail-title" class="text-[19px] font-extrabold tracking-tight ios-text-primary leading-snug mt-0.5 truncate">-</h3>
+        <p id="detail-subtitle" class="text-[12px] ios-text-secondary mt-0.5 truncate">-</p>
+      </div>
+      <button
+        id="btn-close-detail"
+        type="button"
+        aria-label="Tutup detail kelurahan"
+        class="min-w-[44px] min-h-[44px] w-11 h-11 -mr-1.5 -mt-1 rounded-full ios-field hover:opacity-80 flex items-center justify-center shrink-0 cursor-pointer"
+      >
+        <i data-lucide="x" class="w-4 h-4 ios-text-secondary"></i>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto custom-scroll space-y-3.5 text-xs">
+      <div class="grid grid-cols-3 gap-2">
+        <button id="detail-show-poi-btn" type="button" data-action="poi" aria-pressed="false" class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span>Fasum</span>
+        </button>
+        <button id="detail-show-roads-btn" type="button" data-action="roads" aria-pressed="false" class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer">
+          <i data-lucide="route" class="w-4 h-4"></i>
+          <span>Jalan</span>
+        </button>
+        <button id="detail-show-rth-btn" type="button" data-action="rth" aria-pressed="false" class="detail-action-btn min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 py-2 text-[11.5px] font-semibold cursor-pointer">
+          <i data-lucide="trees" class="w-4 h-4"></i>
+          <span>RTH</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="ios-group p-2.5">
+          <div class="text-[10.5px] font-medium ios-text-secondary">Luas (Hektare)</div>
+          <div id="detail-luas-ha" class="text-[15px] font-bold ios-text-primary mt-0.5">-</div>
+        </div>
+        <div class="ios-group p-2.5">
+          <div class="text-[10.5px] font-medium ios-text-secondary">Luas (km²)</div>
+          <div id="detail-luas-km2" class="text-[15px] font-bold ios-text-primary mt-0.5">-</div>
+        </div>
+      </div>
+
+      <div class="ios-group">
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="users" class="w-3.5 h-3.5 text-[#5856D6]"></i> Penduduk</span>
+          <span id="detail-penduduk" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="gauge" class="w-3.5 h-3.5 text-[#FF2D55]"></i> Kepadatan</span>
+          <span id="detail-kepadatan" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="hash" class="w-3.5 h-3.5 text-[#00C7BE]"></i> RW / RT &amp; Kode Pos</span>
+          <span id="detail-rtrw-kodepos" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#007AFF]"></i> Fasilitas Publik</span>
+          <span id="detail-poi-count" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="trees" class="w-3.5 h-3.5 text-[#34C759]"></i> Ruang Terbuka Hijau</span>
+          <span id="detail-rth-count" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="route" class="w-3.5 h-3.5 text-[#FF9500]"></i> Jaringan Jalan</span>
+          <span id="detail-road-stats" class="font-bold ios-text-primary">-</span>
+        </div>
+        <div class="ios-row ios-row-tight flex items-center justify-between px-3 py-2">
+          <span class="ios-text-secondary flex items-center gap-2"><i data-lucide="building-2" class="w-3.5 h-3.5 text-[#5856D6]"></i> Bangunan 3D</span>
+          <span id="detail-building-count" class="font-bold ios-text-primary">-</span>
+        </div>
+      </div>
+
+      <div id="detail-poi-breakdown" class="space-y-1.5"></div>
+    </div>
+  </aside>
+
+  <!-- Desktop Controls Hint -->
+  <div class="map-hint-chip ios-glass-sm rounded-full px-3.5 py-1.5 text-[11px] font-medium ios-text-secondary pointer-events-none flex items-center gap-2">
+    <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-[#5856D6]"></i>
+    <span>Klik kanan + seret (atau <kbd class="px-1 py-0.5 rounded bg-black/10 text-[10px] font-bold">Ctrl</kbd> + seret) untuk miring &amp; putar 3D</span>
+  </div>
+
+  <!-- Scale Readout Pill -->
+  <div
+    id="scale-readout"
+    role="button"
+    tabindex="0"
+    aria-label="Skala peta saat ini"
+    class="fixed z-[460] ios-glass-sm rounded-full px-3 py-1.5 text-[11px] font-bold ios-text-primary flex items-center gap-1.5 pointer-events-auto cursor-pointer"
+    title="Klik untuk memperbesar ke detail bangunan 3D"
+  >
+    <i data-lucide="ruler" class="w-3.5 h-3.5 text-[#007AFF] shrink-0"></i>
+    <span id="scale-readout-text">1 : 12.000</span>
+  </div>
+
+  <!-- Compact Legend -->
+  <div id="legend-panel" class="fixed bottom-7 right-4 z-[460] max-w-[238px]">
+    <div class="ios-glass-sm rounded-[16px] overflow-hidden">
+      <button
+        id="btn-toggle-legend"
+        type="button"
+        class="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-wider ios-text-secondary hover:bg-black/5 cursor-pointer"
+      >
+        <span class="flex items-center gap-1.5">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+          Legenda 3D
+        </span>
+        <i data-lucide="chevron-down" id="icon-legend-chevron" class="w-3.5 h-3.5 ios-text-tertiary transition-transform"></i>
+      </button>
+      <div id="legend-content" class="px-3.5 pb-3 pt-1.5 ios-hairline-t space-y-1.5 text-[11px] max-h-52 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="ios-toast" role="status" aria-live="polite" class="is-hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-[650] ios-glass-sm rounded-full px-4 py-2 text-[12px] font-semibold ios-text-primary pointer-events-none max-w-[calc(100vw-32px)] text-center"></div>
+
+  <!-- MapLibre GL JS & Lucide -->
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Shared qgis2web GeoJSONP Data Files (Bangunan5Kelurahan_10 di-lazy-load di map3d.js) -->
+  <script src="./data/BatasKecamatanPurwokertoUtara_1.js"></script>
+  <script src="./data/Batas5KelurahanPurwokertoUtara_2.js?v=20261222-ag9"></script>
+  <script src="./data/FasilitasUmum5Kelurahan_3.js?v=20261222-ag14"></script>
+  <script src="./data/RuangTerbukaHijau5Kelurahan_4.js?v=20261222-ag9"></script>
+  <script src="./data/JaringanJalanBancarkembar_5.js"></script>
+  <script src="./data/JaringanJalanSumampir_6.js"></script>
+  <script src="./data/JaringanJalanGrendeng_7.js"></script>
+  <script src="./data/JaringanJalanKarangwangkal_8.js"></script>
+  <script src="./data/JaringanJalanPabuaran_9.js"></script>
+  <script src="./data/JaringanJalanBobosan_11.js?v=20261222-ag9"></script>
+  <script src="./data/JaringanJalanPurwanegara_12.js?v=20261222-ag9"></script>
+
+  <!-- 3D Map Application Logic -->
+  <script src="./custom_code/map3d.js?v=20261222-ag1"></script>
+</body>
+</html>

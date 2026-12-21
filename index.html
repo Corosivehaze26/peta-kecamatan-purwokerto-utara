@@ -384,6 +384,18 @@
 
   <!-- Top-Right iOS Floating Control Rail -->
   <div id="ios-map-controls" class="fixed top-4 right-4 z-[490] flex flex-col items-end gap-2.5 pointer-events-none">
+    <!-- Mode 3D Full WebGL Button -->
+    <a
+      id="btn-open-3d"
+      href="./3d.html"
+      title="Buka Mode Peta 3D Interaktif (Tilt & Rotate WebGL)"
+      aria-label="Buka mode peta 3D interaktif"
+      class="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white shadow-lg flex flex-col items-center justify-center gap-0.5 pointer-events-auto hover:scale-[1.04] transition-transform"
+    >
+      <i data-lucide="box" class="w-4 h-4"></i>
+      <span class="text-[9px] font-extrabold leading-none tracking-wide">3D</span>
+    </a>
+
     <!-- Action Pill: Map Mode, Info Profil, Presentasi -->
     <div class="ios-glass-sm rounded-[14px] flex flex-col w-11 overflow-hidden pointer-events-auto divide-y divide-black/10">
       <button
@@ -768,7 +780,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- WebGIS Application Logic -->
-  <script src="./custom_code/custom.js?v=20261222-ag11"></script>
+  <script src="./custom_code/custom.js?v=20261222-ag12"></script>
   <script src="./custom_code/motion.js?v=20261222-ag9"></script>
 </body>
 </html>

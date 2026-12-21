@@ -121,11 +121,6 @@
         icon: './markers/polisi.svg',
         label: 'Kantor Polisi',
       },
-      'Rumah': {
-        color: '#1e7e34',
-        icon: './markers/rumah.svg',
-        label: 'Rumah / Referensi',
-      },
     },
     roadLayers: [
       { key: 'Bancarkembar', prefix: 'JaringanJalanBancarkembar', color: '#34C759' },
@@ -192,7 +187,15 @@
   // ------------------------------------------------------------------------
   const kecData = resolveLayerData('BatasKecamatanPurwokertoUtara', 'json_BatasKecamatanPurwokertoUtara_1');
   const kelData = resolveLayerData('Batas5KelurahanPurwokertoUtara', 'json_Batas5KelurahanPurwokertoUtara_2');
-  const poiData = resolveLayerData('FasilitasUmum5Kelurahan', 'json_FasilitasUmum5Kelurahan_3');
+  const rawPoiData = resolveLayerData('FasilitasUmum5Kelurahan', 'json_FasilitasUmum5Kelurahan_3');
+  const poiData =
+    rawPoiData && Array.isArray(rawPoiData.features)
+      ? Object.assign({}, rawPoiData, {
+          features: rawPoiData.features.filter(
+            (f) => !f.properties || f.properties.Kategori !== 'Rumah'
+          ),
+        })
+      : rawPoiData;
   const rthData = resolveLayerData('RuangTerbukaHijau5Kelurahan', 'json_RuangTerbukaHijau5Kelurahan_4');
 
   const roadDatasets = {};
